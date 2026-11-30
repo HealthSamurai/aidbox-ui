@@ -71,22 +71,22 @@ function HeaderNameAutocomplete({
 	value,
 	onChange,
 	disabled,
+	suggestions,
 }: {
 	value: string;
 	onChange: (value: string) => void;
 	disabled?: boolean;
+	suggestions: string[];
 }) {
 	const [open, setOpen] = useState(false);
 	const [selectedIndex, setSelectedIndex] = useState(0);
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	const filtered = useMemo(() => {
-		if (!value) return HTTP_HEADER_SUGGESTIONS;
+		if (!value) return suggestions;
 		const lower = value.toLowerCase();
-		return HTTP_HEADER_SUGGESTIONS.filter((h) =>
-			h.toLowerCase().includes(lower),
-		);
-	}, [value]);
+		return suggestions.filter((h) => h.toLowerCase().includes(lower));
+	}, [value, suggestions]);
 
 	const showPopover = open && filtered.length > 0 && !disabled;
 
@@ -185,10 +185,13 @@ export default function HeadersEditor({
 	headers,
 	onHeaderChange,
 	onHeaderRemove,
+	suggestions = HTTP_HEADER_SUGGESTIONS,
 }: {
 	headers: Header[];
 	onHeaderChange: (headerIndex: number, header: Header) => void;
 	onHeaderRemove: (headerIndex: number) => void;
+	/** Names offered in the key field; HTTP headers by default. */
+	suggestions?: string[];
 }) {
 	return (
 		<div className="flex flex-col gap-3 p-4 bg-bg-primary">
@@ -207,6 +210,7 @@ export default function HeadersEditor({
 								value={header.name}
 								onChange={(name) => onHeaderChange(index, { ...header, name })}
 								disabled={!(header.enabled ?? true)}
+								suggestions={suggestions}
 							/>
 						</div>
 						<Input

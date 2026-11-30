@@ -11,11 +11,19 @@ export type GraphqlRunResult =
 export interface GraphqlConsoleActions {
 	getQuery: () => string;
 	setQuery: (query: string) => void;
+	/** The variables to send as JSON text, "" when none are set. */
 	getVariables: () => string;
+	/** Replace the variables form with a JSON object's entries. Throws on invalid JSON. */
 	setVariables: (variables: string) => void;
 	prettify: () => void;
-	/** Run the operation under the cursor, or `operationName` when given. */
-	run: (operationName?: string) => Promise<GraphqlRunResult>;
+	/**
+	 * Run the operation under the cursor, or `operationName` when given, with
+	 * the form's variables or `variables` (JSON text) when given.
+	 */
+	run: (
+		operationName?: string,
+		variables?: string,
+	) => Promise<GraphqlRunResult>;
 	getResponse: () => GraphqlRunResult | null;
 	getSchemaStatus: () => {
 		status: "loading" | "ready" | "error";

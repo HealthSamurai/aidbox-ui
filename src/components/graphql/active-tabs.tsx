@@ -12,12 +12,21 @@ import {
 } from "@health-samurai/react-components";
 import type { MouseEvent } from "react";
 import { generateId } from "../../utils";
+import {
+	emptyVariable,
+	type GraphqlVariable,
+	variableRows,
+	withEmptyRow,
+} from "./variables";
 
 export interface GraphqlTab {
 	id: string;
 	query: string;
-	variables: string;
+	/** Rows of the variables form, with an empty one at the end. */
+	variables: GraphqlVariable[];
 	selected?: boolean;
+	/** Whether the variables panel is open; unset means open when variables are set. */
+	variablesOpen?: boolean;
 }
 
 export type SetGraphqlTabs = (
@@ -46,9 +55,43 @@ export const DEFAULT_QUERY = `query {
 export const DEFAULT_GRAPHQL_TAB: GraphqlTab = {
 	id: "graphql-tab-default",
 	query: DEFAULT_QUERY,
-	variables: "",
+	variables: [
+		{ id: "graphql-variable-default", name: "", value: "", enabled: true },
+	],
 	selected: true,
 };
+
+function storedVariables(variables: unknown): GraphqlVariable[] {
+	if (Array.isArray(variables)) return withEmptyRow(variables);
+	if (typeof variables === "string") {
+		try {
+			return variableRows(variables);
+		} catch {
+			// Invalid JSON from the old editor: start over.
+		}
+	}
+	return [emptyVariable()];
+}
+
+/**
+ * Tabs from localStorage. Builds before the variables form kept variables as
+ * JSON text; those become rows.
+ */
+export function deserializeTabs(value: string | undefined): GraphqlTab[] {
+	let stored: unknown;
+	try {
+		stored = value ? JSON.parse(value) : undefined;
+	} catch {
+		stored = undefined;
+	}
+	if (!Array.isArray(stored) || stored.length === 0) {
+		return [DEFAULT_GRAPHQL_TAB];
+	}
+	return stored.map((tab: GraphqlTab) => ({
+		...tab,
+		variables: storedVariables(tab.variables),
+	}));
+}
 
 const TITLE_LENGTH = 30;
 
@@ -70,12 +113,15 @@ export function tabTitle(query: string) {
 export function openTab(
 	tabs: GraphqlTab[],
 	query = "",
-	variables = "",
+	variables: GraphqlVariable[] = [],
 ): { tabs: GraphqlTab[]; tab: GraphqlTab } {
 	const tab: GraphqlTab = {
 		id: generateId(),
 		query,
-		variables,
+		// Fresh row ids: the form's value fields are keyed by them.
+		variables: withEmptyRow(
+			variables.map((row) => ({ ...row, id: generateId() })),
+		),
 		selected: true,
 	};
 	return {

@@ -270,8 +270,8 @@ const tooltipTheme = EditorView.theme({
 	},
 });
 
-/** Run and prettify shortcuts, shared by the query and variables editors. */
-export function consoleKeymap(actions: { current: GraphqlEditorActions }) {
+/** Run and prettify shortcuts of the query editor. */
+function consoleKeymap(actions: { current: GraphqlEditorActions }) {
 	return Prec.highest(
 		keymap.of([
 			{

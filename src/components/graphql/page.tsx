@@ -6,16 +6,20 @@ import {
 	ResizablePanel,
 	ResizablePanelGroup,
 	Separator,
-	Tabs,
-	TabsList,
-	TabsTrigger,
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
 	toast,
 } from "@health-samurai/react-components";
 import { updateSchema } from "cm6-graphql";
-import { AlignLeft, LoaderCircle, PlayIcon, Square } from "lucide-react";
+import {
+	AlignLeft,
+	LoaderCircle,
+	PanelBottomClose,
+	PanelBottomOpen,
+	PlayIcon,
+	Square,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ImperativePanelHandle } from "react-resizable-panels";
 import { useAidboxClient } from "../../AidboxClient";
@@ -26,10 +30,12 @@ import type {
 	GraphqlConsoleActions,
 	GraphqlRunResult,
 } from "../../webmcp/graphql-console-context";
+import HeadersEditor from "../rest/headers-editor";
 import type { SplitDirection } from "../Split";
 import {
 	closeTabs,
 	DEFAULT_GRAPHQL_TAB,
+	deserializeTabs,
 	GraphqlActiveTabs,
 	type GraphqlTab,
 	openTab,
@@ -37,7 +43,6 @@ import {
 	tabTitle,
 } from "./active-tabs";
 import {
-	consoleKeymap,
 	type DocsTarget,
 	type GraphqlEditorActions,
 	graphqlEditorExtensions,
@@ -50,15 +55,21 @@ import {
 	GraphqlLeftMenuToggle,
 	type GraphqlMenuTab,
 } from "./left-menu";
-import { graphqlErrors, parseVariables, postGraphql } from "./request";
+import { graphqlErrors, postGraphql } from "./request";
 import { ResponsePane, type ResponseState } from "./response-pane";
 import { describeSchemaItem, searchSchema, useGraphqlSchema } from "./schema";
+import {
+	definedVariables,
+	type GraphqlVariable,
+	variableRows,
+	variablesJson,
+	variablesObject,
+	withEmptyRow,
+} from "./variables";
 
 const IS_MAC = navigator.platform?.includes("Mac");
 
 type Issue = { line: number; message?: string };
-
-type EditorTab = "query" | "variables";
 
 /** The last run of a tab and the error lines it reported. */
 type TabRun = { state: ResponseState; issues: Issue[] };
@@ -102,6 +113,41 @@ function withEntry<V>(map: ReadonlyMap<string, V>, key: string, value?: V) {
 	return next;
 }
 
+/**
+ * The header of the variables panel. Collapsed, it is the last line of the
+ * query panel, like the SQL console's collapsed results.
+ */
+function VariablesHeader({
+	open,
+	onToggle,
+}: {
+	open: boolean;
+	onToggle: () => void;
+}) {
+	return (
+		<div
+			className={`flex items-center justify-between flex-none gap-2 h-10 px-4 bg-bg-secondary ${open ? "border-b" : "border-t"}`}
+		>
+			<span className="typo-label text-text-secondary">Variables</span>
+			<Tooltip>
+				<TooltipTrigger asChild>
+					<Button
+						variant="link"
+						size="small"
+						onClick={onToggle}
+						aria-label={open ? "Hide variables" : "Show variables"}
+					>
+						{open ? <PanelBottomClose /> : <PanelBottomOpen />}
+					</Button>
+				</TooltipTrigger>
+				<TooltipContent align="end">
+					{open ? "Collapse" : "Expand"}
+				</TooltipContent>
+			</Tooltip>
+		</div>
+	);
+}
+
 export function GraphqlConsolePage() {
 	const client = useAidboxClient();
 	const vimMode = useVimMode();
@@ -115,6 +161,7 @@ export function GraphqlConsolePage() {
 	const [tabs, setTabs] = useLocalStorage<GraphqlTab[]>({
 		key: "graphql-console-tabs",
 		defaultValue: [DEFAULT_GRAPHQL_TAB],
+		deserialize: deserializeTabs,
 		getInitialValueInEffect: false,
 		sync: false,
 	});
@@ -134,7 +181,6 @@ export function GraphqlConsolePage() {
 		getInitialValueInEffect: false,
 	});
 	const [docsStack, setDocsStack] = useState<DocsTarget[]>([]);
-	const [editorTab, setEditorTab] = useState<EditorTab>("query");
 	// Runs live in memory per tab, like the SQL console's results.
 	const [runs, setRuns] = useState<ReadonlyMap<string, TabRun>>(
 		() => new Map(),
@@ -147,9 +193,13 @@ export function GraphqlConsolePage() {
 	const tabId = selectedTab.id;
 	const tabRun = runs.get(tabId);
 	const isRunning = running.has(tabId);
+	const hasVariables = selectedTab.variables.some(
+		(row) => row.name || row.value,
+	);
+	const variablesOpen = selectedTab.variablesOpen ?? hasVariables;
 
 	const [queryView, setQueryView] = useState<EditorView | null>(null);
-	const variablesViewRef = useRef<EditorView | null>(null);
+	const focusVariablesRef = useRef(false);
 	const leftPanelRef = useRef<ImperativePanelHandle>(null);
 
 	// The panel reports later changes itself; only the stored state at mount
@@ -165,8 +215,37 @@ export function GraphqlConsolePage() {
 
 	const currentQuery = () =>
 		queryView?.state.doc.toString() ?? selectedTab.query;
-	const currentVariables = () =>
-		variablesViewRef.current?.state.doc.toString() ?? selectedTab.variables;
+	const currentVariables = () => variablesJson(selectedTab.variables);
+	const updateVariables = (
+		update: (rows: GraphqlVariable[]) => GraphqlVariable[],
+		open?: boolean,
+	) =>
+		setTabs((previous) =>
+			previous.map((tab) =>
+				tab.selected
+					? {
+							...tab,
+							variables: withEmptyRow(update(tab.variables)),
+							...(open !== undefined && { variablesOpen: open }),
+						}
+					: tab,
+			),
+		);
+	// Edits come from the open form, which then stays open even when emptied.
+	const handleVariableChange = (index: number, row: GraphqlVariable) =>
+		updateVariables(
+			(rows) =>
+				rows.map((item, i) => (i === index ? { ...item, ...row } : item)),
+			true,
+		);
+	const handleVariableRemove = (index: number) =>
+		updateVariables((rows) => rows.filter((_, i) => i !== index), true);
+	const toggleVariables = () => {
+		// The form mounts on the next render and takes focus then.
+		focusVariablesRef.current = !variablesOpen;
+		if (variablesOpen) queryView?.focus();
+		updateVariables((rows) => rows, !variablesOpen);
+	};
 
 	const setTabRunning = (id: string, value: boolean) =>
 		setRunning((previous) => {
@@ -176,19 +255,21 @@ export function GraphqlConsolePage() {
 			return next;
 		});
 
-	const run = async (operationName?: string): Promise<ResponseState> => {
+	// WebMCP passes the rows it has just set: the tab state isn't updated yet.
+	const run = async (
+		operationName?: string,
+		rows = selectedTab.variables,
+	): Promise<ResponseState> => {
 		const id = tabId;
 		const text = currentQuery();
-		const variablesText = currentVariables();
+		const variables = variablesObject(rows);
 		if (!text.trim()) {
 			const message = "The query is empty";
 			toast.error(message);
 			return { kind: "failed", message };
 		}
-		let parsedVariables: Record<string, unknown> | undefined;
 		let request: { query: string; operationName?: string };
 		try {
-			parsedVariables = parseVariables(variablesText);
 			request = operationToRun(
 				text,
 				queryView?.state.selection.main.head ?? 0,
@@ -210,7 +291,7 @@ export function GraphqlConsolePage() {
 				client,
 				{
 					...request,
-					...(parsedVariables && { variables: parsedVariables }),
+					...(variables && { variables }),
 				},
 				controller.signal,
 			);
@@ -218,7 +299,7 @@ export function GraphqlConsolePage() {
 				state: { kind: "done", response },
 				issues: issueLines(response.body),
 			};
-			history.add(text, variablesText);
+			history.add(text, variables ? JSON.stringify(variables) : "");
 		} catch (error) {
 			if (controller.signal.aborted) return { kind: "cancelled" };
 			result = {
@@ -273,17 +354,6 @@ export function GraphqlConsolePage() {
 				});
 			}
 		}
-		try {
-			const parsed = parseVariables(currentVariables());
-			if (parsed) {
-				replaceDocument(
-					variablesViewRef.current,
-					JSON.stringify(parsed, null, 2),
-				);
-			}
-		} catch {
-			// Invalid variables stay as typed; running the query reports them.
-		}
 	};
 
 	const openMenu = (tab: GraphqlMenuTab) => {
@@ -305,14 +375,21 @@ export function GraphqlConsolePage() {
 
 	/** Select the tab with this text, or open one, as the SQL console does. */
 	const openQuery = (query: string, variables: string) => {
+		let rows: GraphqlVariable[] = [];
+		try {
+			rows = variableRows(variables);
+		} catch {
+			// History keeps only variables that were sent, so this is valid JSON.
+		}
+		const json = variablesJson(rows);
 		const existing = tabs.find(
-			(tab) => tab.query === query && tab.variables === variables,
+			(tab) => tab.query === query && variablesJson(tab.variables) === json,
 		);
 		if (existing) {
 			setTabs(selectTab(tabs, existing.id));
 			return existing.id;
 		}
-		const opened = openTab(tabs, query, variables);
+		const opened = openTab(tabs, query, rows);
 		setTabs(opened.tabs);
 		return opened.tab.id;
 	};
@@ -327,10 +404,6 @@ export function GraphqlConsolePage() {
 
 	const queryExtensions = useMemo(
 		() => graphqlEditorExtensions(editorActionsRef),
-		[],
-	);
-	const variablesExtensions = useMemo(
-		() => [consoleKeymap(editorActionsRef)],
 		[],
 	);
 
@@ -348,22 +421,19 @@ export function GraphqlConsolePage() {
 		},
 		[setTabs, tabId],
 	);
-	const handleVariablesChange = useCallback(
-		(value: string) =>
-			setTabs((previous) =>
-				previous.map((tab) =>
-					tab.selected ? { ...tab, variables: value } : tab,
-				),
-			),
-		[setTabs],
-	);
 
 	const onQueryView = useCallback((view: EditorView) => {
 		setQueryView(view);
 		requestAnimationFrame(() => view.focus());
 	}, []);
-	const onVariablesView = useCallback((view: EditorView) => {
-		variablesViewRef.current = view;
+	// Opened with the button, the form takes focus to type a name. Checkboxes
+	// render a hidden checkbox input on their first render; skip those.
+	const variablesFormRef = useCallback((node: HTMLDivElement | null) => {
+		if (!node || !focusVariablesRef.current) return;
+		focusVariablesRef.current = false;
+		node
+			.querySelector<HTMLInputElement>('input:not([type="checkbox"])')
+			?.focus();
 	}, []);
 
 	const actionsRef = useRef({} as GraphqlConsoleActions);
@@ -371,9 +441,18 @@ export function GraphqlConsolePage() {
 		getQuery: currentQuery,
 		setQuery: (text) => replaceDocument(queryView, text),
 		getVariables: currentVariables,
-		setVariables: (text) => replaceDocument(variablesViewRef.current, text),
+		setVariables: (text) => {
+			const rows = variableRows(text);
+			updateVariables(() => rows, rows.some((row) => row.name) || undefined);
+		},
 		prettify,
-		run: async (operationName) => toRunResult(await run(operationName)),
+		run: async (operationName, variables) =>
+			toRunResult(
+				await run(
+					operationName,
+					variables === undefined ? undefined : variableRows(variables),
+				),
+			),
 		getResponse: () => (tabRun ? toRunResult(tabRun.state) : null),
 		getSchemaStatus: () => {
 			if (schema) {
@@ -424,7 +503,7 @@ export function GraphqlConsolePage() {
 			return true;
 		},
 		addTab: (query = "", variables = "") => {
-			const opened = openTab(tabs, query, variables);
+			const opened = openTab(tabs, query, variableRows(variables));
 			setTabs(opened.tabs);
 			return opened.tab.id;
 		},
@@ -447,10 +526,22 @@ export function GraphqlConsolePage() {
 	});
 	useWebMCPGraphqlConsole(actionsRef);
 
+	// Cmd/Ctrl+Enter runs from anywhere on the page, as in the REST console.
+	// The query editor and the name suggestions handle it themselves.
+	useEffect(() => {
+		const runOnShortcut = (event: KeyboardEvent) => {
+			if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
+			if (event.defaultPrevented) return;
+			event.preventDefault();
+			editorActionsRef.current.run();
+		};
+		document.addEventListener("keydown", runOnShortcut);
+		return () => document.removeEventListener("keydown", runOnShortcut);
+	}, []);
+
 	const runShortcut = IS_MAC ? "⌘+Enter" : "Ctrl+Enter";
 	const prettifyShortcut = IS_MAC ? "⌘+⇧+F" : "Ctrl+Shift+F";
 	const hasQuery = !!selectedTab.query.trim();
-	const hasVariables = !!selectedTab.variables.trim();
 
 	return (
 		<ResizablePanelGroup
@@ -558,25 +649,6 @@ export function GraphqlConsolePage() {
 											</Tooltip>
 										)}
 									</div>
-									<Separator orientation="vertical" className="h-6!" />
-									<Tabs
-										value={editorTab}
-										onValueChange={(value) => setEditorTab(value as EditorTab)}
-										className="pl-1"
-									>
-										<TabsList>
-											<TabsTrigger value="query">Query</TabsTrigger>
-											<TabsTrigger value="variables" className="gap-1.5">
-												Variables
-												{hasVariables && (
-													<span
-														className="size-1.5 rounded-full bg-text-link"
-														title="Variables are set"
-													/>
-												)}
-											</TabsTrigger>
-										</TabsList>
-									</Tabs>
 									<div className="ml-auto flex items-center pr-4 min-w-0">
 										{schemaQuery.isFetching ? (
 											<span className="flex items-center gap-1.5 typo-body-xs text-text-tertiary">
@@ -599,37 +671,67 @@ export function GraphqlConsolePage() {
 										)}
 									</div>
 								</div>
-								{/* Both editors stay mounted, so switching keeps cursor and undo. */}
-								<div
-									className={`flex-1 min-h-0 ${editorTab === "query" ? "" : "hidden"}`}
+								<ResizablePanelGroup
+									direction="vertical"
+									className="flex-1 min-h-0"
+									autoSaveId="graphql-console-query-variables"
 								>
-									<CodeEditor
-										key={`query-${tabId}`}
-										mode="sql"
-										defaultValue={selectedTab.query}
-										onChange={handleQueryChange}
-										additionalExtensions={queryExtensions}
-										viewCallback={onQueryView}
-										issueLineNumbers={tabRun?.issues ?? NO_ISSUES}
-										placeholder="query { PatientList(_count: 5) { id } }"
-										vimMode={vimMode}
-									/>
-								</div>
-								<div
-									className={`flex-1 min-h-0 ${editorTab === "variables" ? "" : "hidden"}`}
-								>
-									<CodeEditor
-										key={`variables-${tabId}`}
-										mode="json"
-										defaultValue={selectedTab.variables}
-										onChange={handleVariablesChange}
-										additionalExtensions={variablesExtensions}
-										viewCallback={onVariablesView}
-										placeholder='{ "n": 5 }'
-										foldGutter={false}
-										vimMode={vimMode}
-									/>
-								</div>
+									<ResizablePanel
+										id="query"
+										order={1}
+										defaultSize={60}
+										minSize={20}
+									>
+										<div className="flex flex-col h-full">
+											<div className="flex-1 min-h-0">
+												<CodeEditor
+													key={`query-${tabId}`}
+													mode="sql"
+													defaultValue={selectedTab.query}
+													onChange={handleQueryChange}
+													additionalExtensions={queryExtensions}
+													viewCallback={onQueryView}
+													issueLineNumbers={tabRun?.issues ?? NO_ISSUES}
+													placeholder="query { PatientList(_count: 5) { id } }"
+													vimMode={vimMode}
+												/>
+											</div>
+											{!variablesOpen && (
+												<VariablesHeader
+													open={false}
+													onToggle={toggleVariables}
+												/>
+											)}
+										</div>
+									</ResizablePanel>
+									{variablesOpen && (
+										<>
+											<ResizableHandle />
+											<ResizablePanel
+												id="variables"
+												order={2}
+												defaultSize={40}
+												minSize={15}
+											>
+												<div className="flex flex-col h-full">
+													<VariablesHeader open onToggle={toggleVariables} />
+													<div
+														ref={variablesFormRef}
+														className="flex-1 min-h-0 overflow-auto bg-bg-primary"
+													>
+														<HeadersEditor
+															key={tabId}
+															headers={selectedTab.variables}
+															onHeaderChange={handleVariableChange}
+															onHeaderRemove={handleVariableRemove}
+															suggestions={definedVariables(selectedTab.query)}
+														/>
+													</div>
+												</div>
+											</ResizablePanel>
+										</>
+									)}
+								</ResizablePanelGroup>
 							</div>
 						</ResizablePanel>
 						<ResizableHandle />

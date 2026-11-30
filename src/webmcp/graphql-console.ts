@@ -12,8 +12,18 @@ function jsonResult(value: unknown) {
 
 function variablesText(value: unknown): string {
 	if (value === undefined || value === null) return "";
-	return typeof value === "string" ? value : JSON.stringify(value, null, 2);
+	return typeof value === "string" ? value : JSON.stringify(value);
 }
+
+function errorResult(error: unknown) {
+	return jsonResult({
+		error: error instanceof Error ? error.message : String(error),
+	});
+}
+
+const VARIABLES_DESCRIPTION =
+	"Variables as a JSON object or a JSON string. Values are sent as strings; " +
+	"an array sends a list, for the *_list arguments.";
 
 const TOOL_NAMES = [
 	"execute_graphql",
@@ -46,7 +56,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "execute_graphql",
 			description:
-				"[GraphQL] Put a query (and optionally variables) into the selected tab's editors and run it " +
+				"[GraphQL] Put a query (and optionally variables) into the selected tab and run it " +
 				"against Aidbox's /$graphql. Returns HTTP status, duration, the number of GraphQL " +
 				"errors, and the response body. Aidbox reports GraphQL errors with HTTP 200 " +
 				"in the body's `errors` array.",
@@ -56,7 +66,7 @@ export function useWebMCPGraphqlConsole(
 					query: { type: "string", description: "GraphQL document" },
 					variables: {
 						type: ["object", "string"],
-						description: "Variables as a JSON object or a JSON string",
+						description: VARIABLES_DESCRIPTION,
 					},
 					operationName: {
 						type: "string",
@@ -68,13 +78,19 @@ export function useWebMCPGraphqlConsole(
 			},
 			execute: async (args: Record<string, unknown>) => {
 				const actions = actionsRef.current;
+				const variables = variablesText(args.variables);
+				try {
+					actions.setVariables(variables);
+				} catch (error) {
+					return errorResult(error);
+				}
 				actions.setQuery(String(args.query ?? ""));
-				actions.setVariables(variablesText(args.variables));
 				const operationName =
 					typeof args.operationName === "string"
 						? args.operationName
 						: undefined;
-				return jsonResult(await actions.run(operationName));
+				// The form shows the variables after a render; run with them now.
+				return jsonResult(await actions.run(operationName, variables));
 			},
 		});
 
@@ -127,7 +143,8 @@ export function useWebMCPGraphqlConsole(
 
 		navigator.modelContext.registerTool({
 			name: "get_graphql_variables",
-			description: "[GraphQL] Get the variables editor content (JSON).",
+			description:
+				'[GraphQL] Get the variables to send as a JSON object ("" when none are set).',
 			inputSchema: { type: "object", properties: {} },
 			execute: async () => textResult(actionsRef.current.getVariables()),
 		});
@@ -135,19 +152,23 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "set_graphql_variables",
 			description:
-				"[GraphQL] Replace the variables editor content. Pass an empty string to clear it.",
+				"[GraphQL] Replace the variables form with an object's entries. Pass an empty string to clear it.",
 			inputSchema: {
 				type: "object",
 				properties: {
 					variables: {
 						type: ["object", "string"],
-						description: "Variables as a JSON object or a JSON string",
+						description: VARIABLES_DESCRIPTION,
 					},
 				},
 				required: ["variables"],
 			},
 			execute: async (args: Record<string, unknown>) => {
-				actionsRef.current.setVariables(variablesText(args.variables));
+				try {
+					actionsRef.current.setVariables(variablesText(args.variables));
+				} catch (error) {
+					return errorResult(error);
+				}
 				return textResult("Variables set");
 			},
 		});
@@ -155,7 +176,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "prettify_graphql",
 			description:
-				"[GraphQL] Format the query and the variables. A query with comments is left as is.",
+				"[GraphQL] Format the query. A query with comments is left as is.",
 			inputSchema: { type: "object", properties: {} },
 			execute: async () => {
 				actionsRef.current.prettify();
@@ -348,15 +369,20 @@ export function useWebMCPGraphqlConsole(
 					query: { type: "string", description: "GraphQL document" },
 					variables: {
 						type: ["object", "string"],
-						description: "Variables as a JSON object or a JSON string",
+						description: VARIABLES_DESCRIPTION,
 					},
 				},
 			},
 			execute: async (args: Record<string, unknown>) => {
-				const id = actionsRef.current.addTab(
-					typeof args.query === "string" ? args.query : "",
-					variablesText(args.variables),
-				);
+				let id: string;
+				try {
+					id = actionsRef.current.addTab(
+						typeof args.query === "string" ? args.query : "",
+						variablesText(args.variables),
+					);
+				} catch (error) {
+					return errorResult(error);
+				}
 				return textResult(`Opened tab ${id}`);
 			},
 		});
