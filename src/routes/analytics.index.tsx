@@ -544,7 +544,7 @@ function TypeFilter({
 	);
 }
 
-export function AnalyticsListPage({
+function AnalyticsListPage({
 	kind,
 	tags,
 	text,
