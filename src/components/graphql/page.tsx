@@ -6,6 +6,9 @@ import {
 	ResizablePanel,
 	ResizablePanelGroup,
 	Separator,
+	Tabs,
+	TabsList,
+	TabsTrigger,
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
@@ -54,6 +57,8 @@ import { describeSchemaItem, searchSchema, useGraphqlSchema } from "./schema";
 const IS_MAC = navigator.platform?.includes("Mac");
 
 type Issue = { line: number; message?: string };
+
+type EditorTab = "query" | "variables";
 
 /** The last run of a tab and the error lines it reported. */
 type TabRun = { state: ResponseState; issues: Issue[] };
@@ -129,6 +134,7 @@ export function GraphqlConsolePage() {
 		getInitialValueInEffect: false,
 	});
 	const [docsStack, setDocsStack] = useState<DocsTarget[]>([]);
+	const [editorTab, setEditorTab] = useState<EditorTab>("query");
 	// Runs live in memory per tab, like the SQL console's results.
 	const [runs, setRuns] = useState<ReadonlyMap<string, TabRun>>(
 		() => new Map(),
@@ -444,6 +450,7 @@ export function GraphqlConsolePage() {
 	const runShortcut = IS_MAC ? "⌘+Enter" : "Ctrl+Enter";
 	const prettifyShortcut = IS_MAC ? "⌘+⇧+F" : "Ctrl+Shift+F";
 	const hasQuery = !!selectedTab.query.trim();
+	const hasVariables = !!selectedTab.variables.trim();
 
 	return (
 		<ResizablePanelGroup
@@ -551,6 +558,25 @@ export function GraphqlConsolePage() {
 											</Tooltip>
 										)}
 									</div>
+									<Separator orientation="vertical" className="h-6!" />
+									<Tabs
+										value={editorTab}
+										onValueChange={(value) => setEditorTab(value as EditorTab)}
+										className="pl-1"
+									>
+										<TabsList>
+											<TabsTrigger value="query">Query</TabsTrigger>
+											<TabsTrigger value="variables" className="gap-1.5">
+												Variables
+												{hasVariables && (
+													<span
+														className="size-1.5 rounded-full bg-text-link"
+														title="Variables are set"
+													/>
+												)}
+											</TabsTrigger>
+										</TabsList>
+									</Tabs>
 									<div className="ml-auto flex items-center pr-4 min-w-0">
 										{schemaQuery.isFetching ? (
 											<span className="flex items-center gap-1.5 typo-body-xs text-text-tertiary">
@@ -573,48 +599,37 @@ export function GraphqlConsolePage() {
 										)}
 									</div>
 								</div>
-								<ResizablePanelGroup
-									direction="vertical"
-									className="flex-1 min-h-0"
-									autoSaveId="graphql-console-query-panel"
+								{/* Both editors stay mounted, so switching keeps cursor and undo. */}
+								<div
+									className={`flex-1 min-h-0 ${editorTab === "query" ? "" : "hidden"}`}
 								>
-									<ResizablePanel defaultSize={75} minSize={20}>
-										<CodeEditor
-											key={`query-${tabId}`}
-											mode="sql"
-											defaultValue={selectedTab.query}
-											onChange={handleQueryChange}
-											additionalExtensions={queryExtensions}
-											viewCallback={onQueryView}
-											issueLineNumbers={tabRun?.issues ?? NO_ISSUES}
-											placeholder="query { PatientList(_count: 5) { id } }"
-											vimMode={vimMode}
-										/>
-									</ResizablePanel>
-									<ResizableHandle />
-									<ResizablePanel defaultSize={25} minSize={10}>
-										<div className="flex flex-col h-full">
-											<div className="flex items-center flex-none h-10 px-4 border-b bg-bg-secondary">
-												<span className="typo-label text-text-secondary">
-													Variables
-												</span>
-											</div>
-											<div className="flex-1 min-h-0">
-												<CodeEditor
-													key={`variables-${tabId}`}
-													mode="json"
-													defaultValue={selectedTab.variables}
-													onChange={handleVariablesChange}
-													additionalExtensions={variablesExtensions}
-													viewCallback={onVariablesView}
-													placeholder='{ "id": "pt-1" }'
-													foldGutter={false}
-													vimMode={vimMode}
-												/>
-											</div>
-										</div>
-									</ResizablePanel>
-								</ResizablePanelGroup>
+									<CodeEditor
+										key={`query-${tabId}`}
+										mode="sql"
+										defaultValue={selectedTab.query}
+										onChange={handleQueryChange}
+										additionalExtensions={queryExtensions}
+										viewCallback={onQueryView}
+										issueLineNumbers={tabRun?.issues ?? NO_ISSUES}
+										placeholder="query { PatientList(_count: 5) { id } }"
+										vimMode={vimMode}
+									/>
+								</div>
+								<div
+									className={`flex-1 min-h-0 ${editorTab === "variables" ? "" : "hidden"}`}
+								>
+									<CodeEditor
+										key={`variables-${tabId}`}
+										mode="json"
+										defaultValue={selectedTab.variables}
+										onChange={handleVariablesChange}
+										additionalExtensions={variablesExtensions}
+										viewCallback={onVariablesView}
+										placeholder='{ "n": 5 }'
+										foldGutter={false}
+										vimMode={vimMode}
+									/>
+								</div>
 							</div>
 						</ResizablePanel>
 						<ResizableHandle />
