@@ -38,5 +38,13 @@ export interface GraphqlConsoleActions {
 		search: string | undefined,
 		limit: number,
 	) => { id: string; query: string; variables: string; timestamp: string }[];
+	/** Select the tab with the entry's text, or open one. */
 	openHistoryEntry: (id: string) => boolean;
+	/** Open tabs in order, with the title each one shows. */
+	listTabs: () => { id: string; title: string; selected: boolean }[];
+	selectTab: (id: string) => boolean;
+	/** Open a tab, optionally with a query and variables, and select it. */
+	addTab: (query?: string, variables?: string) => string;
+	/** Close a tab, the selected one by default. */
+	closeTab: (id?: string) => boolean;
 }

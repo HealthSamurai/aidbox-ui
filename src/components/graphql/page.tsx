@@ -12,13 +12,7 @@ import {
 	toast,
 } from "@health-samurai/react-components";
 import { updateSchema } from "cm6-graphql";
-import {
-	AlignLeft,
-	LoaderCircle,
-	PlayIcon,
-	RefreshCw,
-	Square,
-} from "lucide-react";
+import { AlignLeft, LoaderCircle, PlayIcon, Square } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ImperativePanelHandle } from "react-resizable-panels";
 import { useAidboxClient } from "../../AidboxClient";
@@ -29,6 +23,16 @@ import type {
 	GraphqlConsoleActions,
 	GraphqlRunResult,
 } from "../../webmcp/graphql-console-context";
+import type { SplitDirection } from "../Split";
+import {
+	closeTabs,
+	DEFAULT_GRAPHQL_TAB,
+	GraphqlActiveTabs,
+	type GraphqlTab,
+	openTab,
+	selectTab,
+	tabTitle,
+} from "./active-tabs";
 import {
 	consoleKeymap,
 	type DocsTarget,
@@ -37,7 +41,7 @@ import {
 	operationToRun,
 	prettifyQuery,
 } from "./editor";
-import { type GraphqlHistoryEntry, useGraphqlHistory } from "./history";
+import { useGraphqlHistory } from "./history";
 import {
 	GraphqlLeftMenu,
 	GraphqlLeftMenuToggle,
@@ -47,26 +51,14 @@ import { graphqlErrors, parseVariables, postGraphql } from "./request";
 import { ResponsePane, type ResponseState } from "./response-pane";
 import { describeSchemaItem, searchSchema, useGraphqlSchema } from "./schema";
 
-const DEFAULT_QUERY = `query {
-  PatientList(_count: 5) {
-    id
-    name {
-      family
-      given
-    }
-    observations_as_subject {
-      id
-      code {
-        coding {
-          code
-        }
-      }
-    }
-  }
-}
-`;
-
 const IS_MAC = navigator.platform?.includes("Mac");
+
+type Issue = { line: number; message?: string };
+
+/** The last run of a tab and the error lines it reported. */
+type TabRun = { state: ResponseState; issues: Issue[] };
+
+const NO_ISSUES: Issue[] = [];
 
 function replaceDocument(view: EditorView | null, text: string) {
 	if (!view || view.state.doc.toString() === text) return;
@@ -89,13 +81,20 @@ function toRunResult(state: ResponseState): GraphqlRunResult {
 }
 
 // Lines of the run query that the server reported errors at.
-function issueLines(body: string) {
+function issueLines(body: string): Issue[] {
 	return graphqlErrors(body).flatMap((error) =>
 		(error.locations ?? []).map(({ line }) => ({
 			line,
 			message: error.message,
 		})),
 	);
+}
+
+function withEntry<V>(map: ReadonlyMap<string, V>, key: string, value?: V) {
+	const next = new Map(map);
+	if (value === undefined) next.delete(key);
+	else next.set(key, value);
+	return next;
 }
 
 export function GraphqlConsolePage() {
@@ -105,17 +104,12 @@ export function GraphqlConsolePage() {
 	const schema = schemaQuery.data;
 	const history = useGraphqlHistory();
 
-	// Each browser tab keeps its own text (sync: false): the editors are not
-	// controlled, so text from another tab would not show up in them.
-	const [query, setQuery] = useLocalStorage<string>({
-		key: "graphql-console-query",
-		defaultValue: DEFAULT_QUERY,
-		getInitialValueInEffect: false,
-		sync: false,
-	});
-	const [variables, setVariables] = useLocalStorage<string>({
-		key: "graphql-console-variables",
-		defaultValue: "",
+	// Each browser tab keeps its own query tabs (sync: false): the editors are
+	// not controlled, so text from another browser tab would not show up in
+	// them.
+	const [tabs, setTabs] = useLocalStorage<GraphqlTab[]>({
+		key: "graphql-console-tabs",
+		defaultValue: [DEFAULT_GRAPHQL_TAB],
 		getInitialValueInEffect: false,
 		sync: false,
 	});
@@ -129,18 +123,27 @@ export function GraphqlConsolePage() {
 		defaultValue: "docs",
 		getInitialValueInEffect: false,
 	});
+	const [panelsMode, setPanelsMode] = useLocalStorage<SplitDirection>({
+		key: "graphql-console-panels-mode",
+		defaultValue: "vertical",
+		getInitialValueInEffect: false,
+	});
 	const [docsStack, setDocsStack] = useState<DocsTarget[]>([]);
-	const [responseState, setResponseState] = useState<ResponseState | null>(
-		null,
+	// Runs live in memory per tab, like the SQL console's results.
+	const [runs, setRuns] = useState<ReadonlyMap<string, TabRun>>(
+		() => new Map(),
 	);
-	const [isRunning, setIsRunning] = useState(false);
-	const [issues, setIssues] = useState<{ line: number; message?: string }[]>(
-		[],
-	);
+	const [running, setRunning] = useState<ReadonlySet<string>>(() => new Set());
+	const controllersRef = useRef(new Map<string, AbortController>());
+
+	const selectedTab =
+		tabs.find((tab) => tab.selected) ?? tabs[0] ?? DEFAULT_GRAPHQL_TAB;
+	const tabId = selectedTab.id;
+	const tabRun = runs.get(tabId);
+	const isRunning = running.has(tabId);
 
 	const [queryView, setQueryView] = useState<EditorView | null>(null);
 	const variablesViewRef = useRef<EditorView | null>(null);
-	const controllerRef = useRef<AbortController | null>(null);
 	const leftPanelRef = useRef<ImperativePanelHandle>(null);
 
 	// The panel reports later changes itself; only the stored state at mount
@@ -154,11 +157,21 @@ export function GraphqlConsolePage() {
 		if (queryView) updateSchema(queryView, schema);
 	}, [queryView, schema]);
 
-	const currentQuery = () => queryView?.state.doc.toString() ?? query;
+	const currentQuery = () =>
+		queryView?.state.doc.toString() ?? selectedTab.query;
 	const currentVariables = () =>
-		variablesViewRef.current?.state.doc.toString() ?? variables;
+		variablesViewRef.current?.state.doc.toString() ?? selectedTab.variables;
+
+	const setTabRunning = (id: string, value: boolean) =>
+		setRunning((previous) => {
+			const next = new Set(previous);
+			if (value) next.add(id);
+			else next.delete(id);
+			return next;
+		});
 
 	const run = async (operationName?: string): Promise<ResponseState> => {
+		const id = tabId;
 		const text = currentQuery();
 		const variablesText = currentVariables();
 		if (!text.trim()) {
@@ -181,11 +194,11 @@ export function GraphqlConsolePage() {
 			return { kind: "failed", message };
 		}
 
-		controllerRef.current?.abort();
+		controllersRef.current.get(id)?.abort();
 		const controller = new AbortController();
-		controllerRef.current = controller;
-		setIsRunning(true);
-		let state: ResponseState;
+		controllersRef.current.set(id, controller);
+		setTabRunning(id, true);
+		let result: TabRun;
 		try {
 			const response = await postGraphql(
 				client,
@@ -195,32 +208,52 @@ export function GraphqlConsolePage() {
 				},
 				controller.signal,
 			);
-			state = { kind: "done", response };
-			setIssues(issueLines(response.body));
+			result = {
+				state: { kind: "done", response },
+				issues: issueLines(response.body),
+			};
 			history.add(text, variablesText);
 		} catch (error) {
 			if (controller.signal.aborted) return { kind: "cancelled" };
-			state = {
-				kind: "failed",
-				message: error instanceof Error ? error.message : String(error),
+			result = {
+				state: {
+					kind: "failed",
+					message: error instanceof Error ? error.message : String(error),
+				},
+				issues: [],
 			};
-			setIssues([]);
 		}
-		if (controllerRef.current === controller) {
-			controllerRef.current = null;
-			setIsRunning(false);
-			setResponseState(state);
+		if (controllersRef.current.get(id) === controller) {
+			controllersRef.current.delete(id);
+			setTabRunning(id, false);
+			setRuns((previous) => withEntry(previous, id, result));
 		}
-		return state;
+		return result.state;
 	};
 
 	const stop = () => {
-		const controller = controllerRef.current;
+		const controller = controllersRef.current.get(tabId);
 		if (!controller) return;
 		controller.abort();
-		controllerRef.current = null;
-		setIsRunning(false);
-		setResponseState({ kind: "cancelled" });
+		controllersRef.current.delete(tabId);
+		setTabRunning(tabId, false);
+		setRuns((previous) =>
+			withEntry(previous, tabId, { state: { kind: "cancelled" }, issues: [] }),
+		);
+	};
+
+	const handleTabsClosed = (ids: string[]) => {
+		for (const id of ids) {
+			controllersRef.current.get(id)?.abort();
+			controllersRef.current.delete(id);
+		}
+		const closed = new Set(ids);
+		setRuns(
+			(previous) => new Map([...previous].filter(([id]) => !closed.has(id))),
+		);
+		setRunning(
+			(previous) => new Set([...previous].filter((id) => !closed.has(id))),
+		);
 	};
 
 	const prettify = () => {
@@ -264,11 +297,18 @@ export function GraphqlConsolePage() {
 		});
 	};
 
-	const openHistoryEntry = (entry: GraphqlHistoryEntry) => {
-		replaceDocument(queryView, entry.query);
-		replaceDocument(variablesViewRef.current, entry.variables);
-		setQuery(entry.query);
-		setVariables(entry.variables);
+	/** Select the tab with this text, or open one, as the SQL console does. */
+	const openQuery = (query: string, variables: string) => {
+		const existing = tabs.find(
+			(tab) => tab.query === query && tab.variables === variables,
+		);
+		if (existing) {
+			setTabs(selectTab(tabs, existing.id));
+			return existing.id;
+		}
+		const opened = openTab(tabs, query, variables);
+		setTabs(opened.tabs);
+		return opened.tab.id;
 	};
 
 	// CodeMirror keymaps and tooltips are created once; they call the current
@@ -290,11 +330,26 @@ export function GraphqlConsolePage() {
 
 	const handleQueryChange = useCallback(
 		(value: string) => {
-			setQuery(value);
+			setTabs((previous) =>
+				previous.map((tab) => (tab.selected ? { ...tab, query: value } : tab)),
+			);
 			// Error lines point into the query that was run.
-			setIssues((current) => (current.length > 0 ? [] : current));
+			setRuns((previous) => {
+				const current = previous.get(tabId);
+				if (!current || current.issues.length === 0) return previous;
+				return withEntry(previous, tabId, { ...current, issues: [] });
+			});
 		},
-		[setQuery],
+		[setTabs, tabId],
+	);
+	const handleVariablesChange = useCallback(
+		(value: string) =>
+			setTabs((previous) =>
+				previous.map((tab) =>
+					tab.selected ? { ...tab, variables: value } : tab,
+				),
+			),
+		[setTabs],
 	);
 
 	const onQueryView = useCallback((view: EditorView) => {
@@ -313,7 +368,7 @@ export function GraphqlConsolePage() {
 		setVariables: (text) => replaceDocument(variablesViewRef.current, text),
 		prettify,
 		run: async (operationName) => toRunResult(await run(operationName)),
-		getResponse: () => (responseState ? toRunResult(responseState) : null),
+		getResponse: () => (tabRun ? toRunResult(tabRun.state) : null),
 		getSchemaStatus: () => {
 			if (schema) {
 				return {
@@ -348,7 +403,29 @@ export function GraphqlConsolePage() {
 		openHistoryEntry: (id) => {
 			const entry = history.entries.find((item) => item.id === id);
 			if (!entry) return false;
-			openHistoryEntry(entry);
+			openQuery(entry.query, entry.variables);
+			return true;
+		},
+		listTabs: () =>
+			tabs.map((tab) => ({
+				id: tab.id,
+				title: tabTitle(tab.query),
+				selected: tab.id === tabId,
+			})),
+		selectTab: (id) => {
+			if (!tabs.some((tab) => tab.id === id)) return false;
+			setTabs(selectTab(tabs, id));
+			return true;
+		},
+		addTab: (query = "", variables = "") => {
+			const opened = openTab(tabs, query, variables);
+			setTabs(opened.tabs);
+			return opened.tab.id;
+		},
+		closeTab: (id = tabId) => {
+			if (!tabs.some((tab) => tab.id === id)) return false;
+			setTabs(closeTabs(tabs, [id]));
+			handleTabsClosed([id]);
 			return true;
 		},
 	};
@@ -366,6 +443,7 @@ export function GraphqlConsolePage() {
 
 	const runShortcut = IS_MAC ? "⌘+Enter" : "Ctrl+Enter";
 	const prettifyShortcut = IS_MAC ? "⌘+⇧+F" : "Ctrl+Shift+F";
+	const hasQuery = !!selectedTab.query.trim();
 
 	return (
 		<ResizablePanelGroup
@@ -375,9 +453,9 @@ export function GraphqlConsolePage() {
 		>
 			<ResizablePanel
 				ref={leftPanelRef}
-				defaultSize={22}
-				minSize={15}
-				maxSize={60}
+				defaultSize={20}
+				minSize={20}
+				maxSize={80}
 				collapsible
 				collapsedSize={0}
 				onCollapse={() => setMenuOpen(false)}
@@ -393,14 +471,14 @@ export function GraphqlConsolePage() {
 					docsStack={docsStack}
 					onDocsStackChange={setDocsStack}
 					history={history.entries}
-					onHistorySelect={openHistoryEntry}
+					onHistorySelect={(entry) => openQuery(entry.query, entry.variables)}
 					onHistoryRemove={history.remove}
 				/>
 			</ResizablePanel>
 			{menuOpen && <ResizableHandle />}
-			<ResizablePanel defaultSize={78} minSize={40}>
+			<ResizablePanel defaultSize={80} minSize={40}>
 				<div className="flex flex-col h-full min-w-0">
-					<div className="flex items-center h-10 flex-none border-b bg-bg-secondary">
+					<div className="flex h-10 w-full border-b">
 						<GraphqlLeftMenuToggle
 							open={menuOpen}
 							onToggle={() =>
@@ -409,139 +487,144 @@ export function GraphqlConsolePage() {
 									: leftPanelRef.current?.expand()
 							}
 						/>
-						<Tooltip delayDuration={300}>
-							<TooltipTrigger asChild>
-								<Button
-									variant="link"
-									className="h-full! flex-shrink-0 border-b-0 rounded-none!"
-									onClick={prettify}
-									aria-label="Prettify"
-								>
-									<AlignLeft className="w-4 h-4" />
-								</Button>
-							</TooltipTrigger>
-							<TooltipContent side="bottom">
-								Prettify {prettifyShortcut}
-							</TooltipContent>
-						</Tooltip>
-						<Separator orientation="vertical" className="h-6!" />
-						<div className="w-[84px] h-full flex items-center justify-start">
-							{isRunning ? (
-								<Button
-									variant="link"
-									size="regular"
-									className="text-text-error-primary! pl-2.5 pr-3 h-full! rounded-none!"
-									onClick={stop}
-								>
-									<Square className="w-3.5 h-3.5 fill-current" />
-									STOP
-								</Button>
-							) : (
-								<Tooltip delayDuration={300}>
-									<TooltipTrigger asChild>
-										<Button
-											variant="link"
-											size="regular"
-											className="text-text-link! pl-2.5 pr-3 h-full! rounded-none!"
-											onClick={() => run()}
-											disabled={!query.trim()}
-										>
-											<PlayIcon className="w-4 h-4 fill-current text-text-link" />
-											RUN
-										</Button>
-									</TooltipTrigger>
-									<TooltipContent side="bottom">
-										Run the operation under the cursor {runShortcut}
-									</TooltipContent>
-								</Tooltip>
-							)}
-						</div>
-						<div className="ml-auto flex items-center gap-2 pr-2">
-							{schemaQuery.error && !schemaQuery.isFetching && (
-								<Tooltip>
-									<TooltipTrigger asChild>
-										<span className="typo-body-xs text-text-error-primary">
-											Schema unavailable
-										</span>
-									</TooltipTrigger>
-									<TooltipContent className="max-w-md break-words">
-										{schemaQuery.error.message}
-									</TooltipContent>
-								</Tooltip>
-							)}
-							{schemaQuery.isFetching ? (
-								<span className="flex items-center gap-1.5 typo-body-xs text-text-tertiary">
-									<LoaderCircle className="size-3.5 animate-spin" />
-									Loading schema
-								</span>
-							) : (
-								<Tooltip>
-									<TooltipTrigger asChild>
-										<Button
-											variant="ghost"
-											size="small"
-											onClick={() => schemaQuery.refetch()}
-											aria-label="Reload schema"
-										>
-											<RefreshCw className="size-4" />
-										</Button>
-									</TooltipTrigger>
-									<TooltipContent side="bottom" align="end">
-										Reload schema
-									</TooltipContent>
-								</Tooltip>
-							)}
+						<div className="grow min-w-0">
+							<GraphqlActiveTabs
+								tabs={tabs}
+								setTabs={setTabs}
+								onTabsClosed={handleTabsClosed}
+							/>
 						</div>
 					</div>
 					<ResizablePanelGroup
-						direction="horizontal"
+						direction={panelsMode}
 						className="flex-1 min-h-0"
-						autoSaveId="graphql-console-editor-panel"
+						autoSaveId="graphql-console-request-response"
 					>
 						<ResizablePanel defaultSize={50} minSize={20}>
-							<ResizablePanelGroup
-								direction="vertical"
-								autoSaveId="graphql-console-query-panel"
-							>
-								<ResizablePanel defaultSize={75} minSize={20}>
-									<CodeEditor
-										mode="sql"
-										defaultValue={query}
-										onChange={handleQueryChange}
-										additionalExtensions={queryExtensions}
-										viewCallback={onQueryView}
-										issueLineNumbers={issues}
-										placeholder="query { PatientList(_count: 5) { id } }"
-										vimMode={vimMode}
-									/>
-								</ResizablePanel>
-								<ResizableHandle />
-								<ResizablePanel defaultSize={25} minSize={10}>
-									<div className="flex flex-col h-full">
-										<div className="flex items-center flex-none h-10 px-4 border-b bg-bg-secondary">
-											<span className="typo-label text-text-secondary">
-												Variables
-											</span>
-										</div>
-										<div className="flex-1 min-h-0">
-											<CodeEditor
-												mode="json"
-												defaultValue={variables}
-												onChange={setVariables}
-												additionalExtensions={variablesExtensions}
-												viewCallback={onVariablesView}
-												placeholder='{ "id": "pt-1" }'
-												foldGutter={false}
-												vimMode={vimMode}
-											/>
-										</div>
+							<div className="flex flex-col h-full">
+								<div className="flex items-center bg-bg-secondary flex-none h-10 border-b">
+									<Tooltip delayDuration={300}>
+										<TooltipTrigger asChild>
+											<Button
+												variant="link"
+												className="h-full! flex-shrink-0 border-b-0 rounded-none!"
+												onClick={prettify}
+												disabled={!hasQuery}
+												aria-label="Prettify"
+											>
+												<AlignLeft className="w-4 h-4" />
+											</Button>
+										</TooltipTrigger>
+										<TooltipContent side="bottom">
+											Prettify {prettifyShortcut}
+										</TooltipContent>
+									</Tooltip>
+									<Separator orientation="vertical" className="h-6!" />
+									<div className="w-[84px] h-full flex items-center justify-start">
+										{isRunning ? (
+											<Button
+												variant="link"
+												size="regular"
+												className="text-text-error-primary! pl-2.5 pr-3 h-full! rounded-none!"
+												onClick={stop}
+											>
+												<Square className="w-3.5 h-3.5 fill-current" />
+												STOP
+											</Button>
+										) : (
+											<Tooltip delayDuration={300}>
+												<TooltipTrigger asChild>
+													<Button
+														variant="link"
+														size="regular"
+														className="text-text-link! pl-2.5 pr-3 h-full! rounded-none!"
+														onClick={() => run()}
+														disabled={!hasQuery}
+													>
+														<PlayIcon className="w-4 h-4 fill-current text-text-link" />
+														RUN
+													</Button>
+												</TooltipTrigger>
+												<TooltipContent side="bottom">
+													Run the operation under the cursor {runShortcut}
+												</TooltipContent>
+											</Tooltip>
+										)}
 									</div>
-								</ResizablePanel>
-							</ResizablePanelGroup>
+									<div className="ml-auto flex items-center pr-4 min-w-0">
+										{schemaQuery.isFetching ? (
+											<span className="flex items-center gap-1.5 typo-body-xs text-text-tertiary">
+												<LoaderCircle className="size-3.5 animate-spin" />
+												Loading schema
+											</span>
+										) : (
+											schemaQuery.error && (
+												<Tooltip>
+													<TooltipTrigger asChild>
+														<span className="typo-body-xs text-text-error-primary truncate">
+															Schema unavailable
+														</span>
+													</TooltipTrigger>
+													<TooltipContent className="max-w-md break-words">
+														{schemaQuery.error.message}
+													</TooltipContent>
+												</Tooltip>
+											)
+										)}
+									</div>
+								</div>
+								<ResizablePanelGroup
+									direction="vertical"
+									className="flex-1 min-h-0"
+									autoSaveId="graphql-console-query-panel"
+								>
+									<ResizablePanel defaultSize={75} minSize={20}>
+										<CodeEditor
+											key={`query-${tabId}`}
+											mode="sql"
+											defaultValue={selectedTab.query}
+											onChange={handleQueryChange}
+											additionalExtensions={queryExtensions}
+											viewCallback={onQueryView}
+											issueLineNumbers={tabRun?.issues ?? NO_ISSUES}
+											placeholder="query { PatientList(_count: 5) { id } }"
+											vimMode={vimMode}
+										/>
+									</ResizablePanel>
+									<ResizableHandle />
+									<ResizablePanel defaultSize={25} minSize={10}>
+										<div className="flex flex-col h-full">
+											<div className="flex items-center flex-none h-10 px-4 border-b bg-bg-secondary">
+												<span className="typo-label text-text-secondary">
+													Variables
+												</span>
+											</div>
+											<div className="flex-1 min-h-0">
+												<CodeEditor
+													key={`variables-${tabId}`}
+													mode="json"
+													defaultValue={selectedTab.variables}
+													onChange={handleVariablesChange}
+													additionalExtensions={variablesExtensions}
+													viewCallback={onVariablesView}
+													placeholder='{ "id": "pt-1" }'
+													foldGutter={false}
+													vimMode={vimMode}
+												/>
+											</div>
+										</div>
+									</ResizablePanel>
+								</ResizablePanelGroup>
+							</div>
 						</ResizablePanel>
 						<ResizableHandle />
-						<ResizablePanel defaultSize={50} minSize={20}>
-							<ResponsePane state={responseState} isRunning={isRunning} />
+						<ResizablePanel defaultSize={50} minSize={10}>
+							<ResponsePane
+								state={tabRun?.state ?? null}
+								isRunning={isRunning}
+								split={panelsMode}
+								onSplitChange={setPanelsMode}
+							/>
 						</ResizablePanel>
 					</ResizablePanelGroup>
 				</div>

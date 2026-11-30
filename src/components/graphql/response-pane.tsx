@@ -8,6 +8,7 @@ import {
 import { AlertCircle, Timer } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { HTTP_STATUS_CODES } from "../../shared/const";
+import { SplitButton, type SplitDirection } from "../Split";
 import { type GraphqlResponse, graphqlErrors } from "./request";
 
 export type ResponseState =
@@ -82,9 +83,13 @@ function prettyJson(body: string) {
 export function ResponsePane({
 	state,
 	isRunning,
+	split,
+	onSplitChange,
 }: {
 	state: ResponseState | null;
 	isRunning: boolean;
+	split: SplitDirection;
+	onSplitChange: (split: SplitDirection) => void;
 }) {
 	const body = useMemo(
 		() => (state?.kind === "done" ? prettyJson(state.response.body) : ""),
@@ -113,9 +118,12 @@ export function ResponsePane({
 		<div className="flex flex-col h-full min-w-0">
 			<div className="flex items-center justify-between gap-2 bg-bg-secondary px-4 h-10 border-b">
 				<span className="typo-label text-text-secondary">Response</span>
-				{state?.kind === "done" && !isRunning && (
-					<ResponseInfo response={state.response} />
-				)}
+				<div className="flex items-center gap-1 min-w-0">
+					{state?.kind === "done" && !isRunning && (
+						<ResponseInfo response={state.response} />
+					)}
+					<SplitButton direction={split} onChange={onSplitChange} />
+				</div>
 			</div>
 			<div className="flex-1 min-h-0 overflow-hidden">{content}</div>
 		</div>

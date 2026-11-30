@@ -6,7 +6,8 @@ The GraphQL Console at `/graphql`: queries to Aidbox's `POST /$graphql`. The rou
 
 | File | Description |
 |------|-------------|
-| `page.tsx` | `GraphqlConsolePage`: layout, run/stop, prettify, editor state in localStorage, WebMCP actions |
+| `page.tsx` | `GraphqlConsolePage`: layout, per-tab run/stop, prettify, WebMCP actions |
+| `active-tabs.tsx` | Query tabs: the `GraphqlTab` model, tab titles, open/select/close helpers and the browser-style tab bar |
 | `editor.ts` | CodeMirror extensions for the query editor (language, completion, lint, hover), `operationToRun`, `prettifyQuery` |
 | `schema.ts` | `useGraphqlSchema` (introspection via TanStack Query), schema search and SDL descriptions for WebMCP |
 | `request.ts` | `postGraphql`, `graphqlErrors`, `parseVariables` |
@@ -21,7 +22,9 @@ The GraphQL Console at `/graphql`: queries to Aidbox's `POST /$graphql`. The rou
 - Completion, lint and hover come from `graphql-language-service`; the Lezer grammar, the schema state field and `updateSchema` come from `cm6-graphql`. Completion `type` values pick the kit's icons, and fields that return resources get `"type"` so the kit lists data fields before Aidbox's reverse references (`*_as_*`).
 - Aidbox ignores `operationName` and rejects documents with several operations. `operationToRun` sends the chosen operation with the fragments it uses and blanks out the rest, keeping line breaks so error locations match the editor.
 - Requests go through `client.authProvider.fetch` rather than `client.rawRequest` so STOP can abort them. GraphQL errors arrive with HTTP 200 in `errors`.
-- The introspection response is about 12 MB with the default packages, so the schema is fetched once per page visit (`staleTime: Infinity`) and refetched only by the reload button.
+- The layout follows the SQL and REST consoles: the left menu toggle and query tabs on top, the toolbar (prettify, RUN/STOP) over the editors, the response below, with REST's split toggle to put it on the right.
+- Tabs (query and variables) persist in localStorage under `graphql-console-tabs` with `sync: false`, because the editors are uncontrolled and remount per tab (`key`). Runs, responses and error lines live in memory per tab, like the SQL console's results. A history entry selects the tab with the same text or opens a new one.
+- The introspection response is about 12 MB with the default packages. The schema is fetched on each visit to the page (`refetchOnMount: "always"`); the schema from the last visit serves completion and docs until the new one arrives. There is no reload button.
 - History stays in localStorage: Aidbox's `ui_history.type` allows only `http` and `sql`. Entries are removed one at a time; there is no "clear history" button.
 - Docs follow the SQL console's Structure tab: collapsed groups with a search box at the root, detail pages with gray section headers. The root groups start collapsed so the types group isn't buried under the 684 query fields, and the root list renders 200 rows at a time. Type pages list Aidbox's reverse references (`*_as_*`, with search parameters) apart from the resource's own elements. A field row opens the field's page when it has arguments, otherwise its type.
 - Prettify refuses documents with comments, because `graphql`'s printer drops them.

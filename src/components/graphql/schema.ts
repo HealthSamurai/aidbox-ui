@@ -22,8 +22,10 @@ export const GRAPHQL_SCHEMA_QUERY_KEY = "graphql-schema";
 /**
  * The Aidbox GraphQL schema, built from an introspection query.
  *
- * The introspection response is large (about 12 MB with the default FHIR
- * packages), so the schema is fetched once and kept until the user reloads it.
+ * Each visit to the page fetches the schema again, so new packages and search
+ * parameters show up without a reload button. The schema from the last visit
+ * keeps serving completion and docs until the new one arrives: the
+ * introspection response is about 12 MB with the default FHIR packages.
  */
 export function useGraphqlSchema() {
 	const client = useAidboxClient();
@@ -49,6 +51,7 @@ export function useGraphqlSchema() {
 			return buildClientSchema(data);
 		},
 		staleTime: Number.POSITIVE_INFINITY,
+		refetchOnMount: "always",
 		refetchOnWindowFocus: false,
 		retry: false,
 	});

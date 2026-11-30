@@ -31,6 +31,10 @@ const TOOL_NAMES = [
 	"open_graphql_docs",
 	"get_graphql_history",
 	"open_graphql_history_entry",
+	"list_graphql_tabs",
+	"select_graphql_tab",
+	"add_graphql_tab",
+	"close_graphql_tab",
 ] as const;
 
 export function useWebMCPGraphqlConsole(
@@ -42,7 +46,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "execute_graphql",
 			description:
-				"[GraphQL Console] Put a query (and optionally variables) into the editors and run it " +
+				"[GraphQL Console] Put a query (and optionally variables) into the selected tab's editors and run it " +
 				"against Aidbox's /$graphql. Returns HTTP status, duration, the number of GraphQL " +
 				"errors, and the response body. Aidbox reports GraphQL errors with HTTP 200 " +
 				"in the body's `errors` array.",
@@ -295,7 +299,8 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "open_graphql_history_entry",
 			description:
-				"[GraphQL Console] Load a history entry into the editors by its id (see get_graphql_history).",
+				"[GraphQL Console] Open a history entry by its id (see get_graphql_history): selects the tab " +
+				"with the same query and variables, or opens a new one.",
 			inputSchema: {
 				type: "object",
 				properties: { id: { type: "string", description: "Entry id" } },
@@ -307,6 +312,73 @@ export function useWebMCPGraphqlConsole(
 						? "History entry opened"
 						: `No history entry with id ${args.id}`,
 				),
+		});
+
+		navigator.modelContext.registerTool({
+			name: "list_graphql_tabs",
+			description:
+				"[GraphQL Console] List the query tabs in order: id, title (operation name or first " +
+				"root field) and whether the tab is selected. The query tools work on the selected tab.",
+			inputSchema: { type: "object", properties: {} },
+			execute: async () => jsonResult(actionsRef.current.listTabs()),
+		});
+
+		navigator.modelContext.registerTool({
+			name: "select_graphql_tab",
+			description: "[GraphQL Console] Select a query tab by its id.",
+			inputSchema: {
+				type: "object",
+				properties: { id: { type: "string", description: "Tab id" } },
+				required: ["id"],
+			},
+			execute: async (args: { id: string }) =>
+				textResult(
+					actionsRef.current.selectTab(args.id)
+						? `Selected tab ${args.id}`
+						: `No tab with id ${args.id}`,
+				),
+		});
+
+		navigator.modelContext.registerTool({
+			name: "add_graphql_tab",
+			description:
+				"[GraphQL Console] Open a new query tab, optionally with a query and variables, and select it.",
+			inputSchema: {
+				type: "object",
+				properties: {
+					query: { type: "string", description: "GraphQL document" },
+					variables: {
+						type: ["object", "string"],
+						description: "Variables as a JSON object or a JSON string",
+					},
+				},
+			},
+			execute: async (args: Record<string, unknown>) => {
+				const id = actionsRef.current.addTab(
+					typeof args.query === "string" ? args.query : "",
+					variablesText(args.variables),
+				);
+				return textResult(`Opened tab ${id}`);
+			},
+		});
+
+		navigator.modelContext.registerTool({
+			name: "close_graphql_tab",
+			description:
+				"[GraphQL Console] Close a query tab, the selected one when id is omitted. " +
+				"Closing the last tab leaves an empty one.",
+			inputSchema: {
+				type: "object",
+				properties: { id: { type: "string", description: "Tab id" } },
+			},
+			execute: async (args: Record<string, unknown>) => {
+				const id = typeof args.id === "string" ? args.id : undefined;
+				return textResult(
+					actionsRef.current.closeTab(id)
+						? `Closed tab ${id ?? "(selected)"}`
+						: `No tab with id ${id}`,
+				);
+			},
 		});
 
 		return () => {
