@@ -395,7 +395,6 @@ export function GraphqlConsolePage() {
 					history={history.entries}
 					onHistorySelect={openHistoryEntry}
 					onHistoryRemove={history.remove}
-					onHistoryClear={history.clear}
 				/>
 			</ResizablePanel>
 			{menuOpen && <ResizableHandle />}

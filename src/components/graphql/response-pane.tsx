@@ -64,7 +64,9 @@ function ResponseInfo({ response }: { response: GraphqlResponse }) {
 				<span className="font-bold">{Math.round(response.duration)}</span>
 				<span className="ml-1">ms</span>
 			</span>
-			<CopyIcon text={response.body} tooltipText="Copy response" />
+			<span className="flex items-center shrink-0 [&_svg]:size-4 text-text-secondary hover:text-text-primary">
+				<CopyIcon text={response.body} tooltipText="Copy response" />
+			</span>
 		</div>
 	);
 }

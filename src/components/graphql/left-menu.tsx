@@ -10,7 +10,7 @@ import {
 	TooltipTrigger,
 } from "@health-samurai/react-components";
 import type { GraphQLSchema } from "graphql";
-import { PanelLeftClose, PanelLeftOpen, Trash2, X } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DocsExplorer } from "./docs-explorer";
 import type { DocsTarget } from "./editor";
@@ -40,12 +40,10 @@ function HistoryList({
 	entries,
 	onSelect,
 	onRemove,
-	onClear,
 }: {
 	entries: GraphqlHistoryEntry[];
 	onSelect: (entry: GraphqlHistoryEntry) => void;
 	onRemove: (id: string) => void;
-	onClear: () => void;
 }) {
 	const [search, setSearch] = useState("");
 	const filtered = useMemo(() => {
@@ -70,7 +68,7 @@ function HistoryList({
 
 	return (
 		<div className="h-full flex flex-col overflow-hidden">
-			<div className="flex-none h-10 border-b pl-3 pr-1 flex items-center gap-1">
+			<div className="flex-none h-10 border-b px-3 flex items-center">
 				<input
 					value={search}
 					onChange={(event) => setSearch(event.target.value)}
@@ -78,19 +76,6 @@ function HistoryList({
 					aria-label="Search history"
 					className="w-full bg-transparent outline-none typo-body text-text-primary placeholder:text-text-tertiary"
 				/>
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							variant="ghost"
-							size="small"
-							onClick={onClear}
-							aria-label="Clear history"
-						>
-							<Trash2 className="size-4" />
-						</Button>
-					</TooltipTrigger>
-					<TooltipContent>Clear history</TooltipContent>
-				</Tooltip>
 			</div>
 			<div className="flex-1 min-h-0 overflow-auto py-1 pl-1 pr-3">
 				{filtered.length === 0 && (
@@ -160,15 +145,32 @@ function DocsPlaceholder({
 }) {
 	if (isLoading) {
 		return (
-			<div className="flex flex-col pt-3 px-3 gap-3">
-				<div className="typo-body-xs text-text-tertiary">Loading schema...</div>
-				{Array.from({ length: 12 }, (_, i) => (
-					<Skeleton
-						key={`skeleton-${String(i)}`}
-						className="h-3.5 rounded"
-						style={{ width: `${40 + ((i * 31) % 45)}%` }}
+			<div className="h-full flex flex-col overflow-hidden">
+				<div className="flex-none h-10 border-b px-3 flex items-center">
+					<input
+						disabled
+						placeholder="Loading schema..."
+						aria-label="Search the schema"
+						className="w-full bg-transparent outline-none typo-body text-text-primary placeholder:text-text-tertiary"
 					/>
-				))}
+				</div>
+				<div className="flex flex-col pt-1 pl-1 pr-3">
+					<div className="pl-1 py-2.5">
+						<Skeleton className="h-3 w-12" />
+					</div>
+					{Array.from({ length: 25 }, (_, i) => (
+						<div
+							key={`skeleton-${String(i)}`}
+							className="flex items-center gap-2 py-1.5 px-2"
+						>
+							<Skeleton className="size-3.5 shrink-0 rounded" />
+							<Skeleton
+								className="h-3.5 rounded"
+								style={{ width: `${45 + ((i * 37) % 40)}%` }}
+							/>
+						</div>
+					))}
+				</div>
 			</div>
 		);
 	}
@@ -201,7 +203,6 @@ export function GraphqlLeftMenu({
 	history,
 	onHistorySelect,
 	onHistoryRemove,
-	onHistoryClear,
 }: {
 	tab: GraphqlMenuTab;
 	onTabChange: (tab: GraphqlMenuTab) => void;
@@ -214,7 +215,6 @@ export function GraphqlLeftMenu({
 	history: GraphqlHistoryEntry[];
 	onHistorySelect: (entry: GraphqlHistoryEntry) => void;
 	onHistoryRemove: (id: string) => void;
-	onHistoryClear: () => void;
 }) {
 	return (
 		<Tabs
@@ -248,7 +248,6 @@ export function GraphqlLeftMenu({
 					entries={history}
 					onSelect={onHistorySelect}
 					onRemove={onHistoryRemove}
-					onClear={onHistoryClear}
 				/>
 			</TabsContent>
 		</Tabs>

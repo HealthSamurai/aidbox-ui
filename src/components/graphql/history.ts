@@ -55,7 +55,5 @@ export function useGraphqlHistory() {
 		[setEntries],
 	);
 
-	const clear = useCallback(() => setEntries([]), [setEntries]);
-
-	return { entries, add, remove, clear };
+	return { entries, add, remove };
 }

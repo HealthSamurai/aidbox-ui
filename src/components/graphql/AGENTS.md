@@ -12,7 +12,7 @@ The GraphQL Console at `/graphql`: queries to Aidbox's `POST /$graphql`. The rou
 | `request.ts` | `postGraphql`, `graphqlErrors`, `parseVariables` |
 | `response-pane.tsx` | Response header (GraphQL errors, status, time, copy) and the read-only JSON viewer |
 | `left-menu.tsx` | Docs and History tabs, the panel toggle |
-| `docs-explorer.tsx` | Schema docs: root query fields, types, fields with arguments; navigation is a stack owned by the page |
+| `docs-explorer.tsx` | Schema docs styled like the SQL console's Structure tab: a root list of query fields and types, pages for a type or a field; navigation is a stack owned by the page |
 | `history.ts` | `useGraphqlHistory`: run queries in localStorage, newest first, at most 100 |
 
 ## Decisions
@@ -22,5 +22,6 @@ The GraphQL Console at `/graphql`: queries to Aidbox's `POST /$graphql`. The rou
 - Aidbox ignores `operationName` and rejects documents with several operations. `operationToRun` sends the chosen operation with the fragments it uses and blanks out the rest, keeping line breaks so error locations match the editor.
 - Requests go through `client.authProvider.fetch` rather than `client.rawRequest` so STOP can abort them. GraphQL errors arrive with HTTP 200 in `errors`.
 - The introspection response is about 12 MB with the default packages, so the schema is fetched once per page visit (`staleTime: Infinity`) and refetched only by the reload button.
-- History stays in localStorage: Aidbox's `ui_history.type` allows only `http` and `sql`.
+- History stays in localStorage: Aidbox's `ui_history.type` allows only `http` and `sql`. Entries are removed one at a time; there is no "clear history" button.
+- Docs follow the SQL console's Structure tab: collapsed groups with a search box at the root, detail pages with gray section headers. The root groups start collapsed so the types group isn't buried under the 684 query fields, and the root list renders 200 rows at a time. Type pages list Aidbox's reverse references (`*_as_*`, with search parameters) apart from the resource's own elements. A field row opens the field's page when it has arguments, otherwise its type.
 - Prettify refuses documents with comments, because `graphql`'s printer drops them.
