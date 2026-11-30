@@ -60,7 +60,7 @@ export function useWebMCPResourceEditor(
 				required: ["tab"],
 			},
 			execute: async (args: { tab: "edit" | "history" | "builder" }) => {
-				getActions(actionsRef).switchTab(args.tab);
+				await getActions(actionsRef).switchTab(args.tab);
 				return textResult(`Switched to ${args.tab} tab`);
 			},
 		});

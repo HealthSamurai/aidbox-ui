@@ -65,8 +65,16 @@ import { EditTabContent } from "./edit-tab-content";
 import { type EditorMode, pageId, type ResourceEditorTab } from "./types";
 
 // The diff view of the History tab brings highlight.js with all its languages.
+const loadVersionsTab = () => import("./versions-tab");
 const VersionsTab = React.lazy(() =>
-	import("./versions-tab").then((module) => ({ default: module.VersionsTab })),
+	loadVersionsTab().then((module) => ({ default: module.VersionsTab })),
+);
+
+// Same as the Loading state of VersionsTab, so the tab shows it from the start.
+const VersionsTabLoading = () => (
+	<div className="flex items-center justify-center h-full text-text-secondary">
+		Loading...
+	</div>
 );
 
 // The SDC builders and previews load with their tab, so the editor of every
@@ -552,12 +560,13 @@ export const ResourceEditorPage = ({
 	const actionsRef = React.useRef<ResourceEditorActions>(null);
 
 	actionsRef.current = {
-		switchTab: (value: ResourceEditorTab) => {
+		switchTab: async (value: ResourceEditorTab) => {
 			storeSelectedTab(value);
 			const url = new URL(window.location.href);
 			url.searchParams.set("tab", value);
 			window.history.pushState(window.history.state, "", url);
 			window.dispatchEvent(new PopStateEvent("popstate"));
+			if (value === "history") await loadVersionsTab();
 		},
 		getTab: () => tab,
 		editorSwitchMode: setMode,
@@ -955,7 +964,7 @@ export const ResourceEditorPage = ({
 			trigger: <HSComp.TabsTrigger value="history">History</HSComp.TabsTrigger>,
 			content: (
 				<HSComp.TabsContent value={"history"}>
-					<React.Suspense fallback={null}>
+					<React.Suspense fallback={<VersionsTabLoading />}>
 						<VersionsTab
 							id={id}
 							resourceType={resourceType}

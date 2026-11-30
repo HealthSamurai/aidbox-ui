@@ -2,7 +2,9 @@ import type { OperationOutcomeIssue } from "@aidbox-ui/fhir-types/hl7-fhir-r5-co
 import type { ResourceEditorTab } from "../components/ResourceEditor/types";
 
 export interface ResourceEditorActions {
-	switchTab: (tab: ResourceEditorTab) => void;
+	// Resolves once the tab's code is loaded, so the tab can render before
+	// the next tool call.
+	switchTab: (tab: ResourceEditorTab) => Promise<void>;
 	getTab: () => ResourceEditorTab;
 	editorSwitchMode: (mode: "json" | "yaml") => void;
 	editorGetMode: () => "json" | "yaml";
