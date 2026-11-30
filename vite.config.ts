@@ -68,7 +68,8 @@ export default defineConfig({
 			},
 			output: {
 				// Otherwise every icon shared by a different set of pages becomes its
-				// own sub-kilobyte chunk, and a page loads dozens of them.
+				// own sub-kilobyte chunk, and a page loads dozens of them. Rollup puts
+				// React, the icons' only dependency, into this chunk too.
 				manualChunks: (id) =>
 					id.includes("/node_modules/lucide-react/") ? "icons" : undefined,
 			},
