@@ -1,0 +1,42 @@
+export type GraphqlRunResult =
+	| {
+			status: number;
+			statusText: string;
+			duration: number;
+			errors: number;
+			body: string;
+	  }
+	| { error: string };
+
+export interface GraphqlConsoleActions {
+	getQuery: () => string;
+	setQuery: (query: string) => void;
+	getVariables: () => string;
+	setVariables: (variables: string) => void;
+	prettify: () => void;
+	/** Run the operation under the cursor, or `operationName` when given. */
+	run: (operationName?: string) => Promise<GraphqlRunResult>;
+	getResponse: () => GraphqlRunResult | null;
+	getSchemaStatus: () => {
+		status: "loading" | "ready" | "error";
+		error?: string;
+		types?: number;
+	};
+	reloadSchema: () => Promise<void>;
+	/** Type and root field names that contain `term`, case-insensitively. */
+	searchSchema: (
+		term: string,
+		limit: number,
+	) => {
+		types: { name: string; kind: string }[];
+		rootFields: { name: string; type: string }[];
+	} | null;
+	/** The type, or one of its fields with arguments, in GraphQL SDL. */
+	describe: (type: string, field?: string) => string | null;
+	openDocs: (type: string, field?: string) => void;
+	getHistory: (
+		search: string | undefined,
+		limit: number,
+	) => { id: string; query: string; variables: string; timestamp: string }[];
+	openHistoryEntry: (id: string) => boolean;
+}

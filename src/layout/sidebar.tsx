@@ -23,6 +23,7 @@ import {
 	Settings,
 	ShieldUser,
 	SquareTerminal,
+	Waypoints,
 } from "lucide-react";
 import { useEffect } from "react";
 import { useAuditLogEnabled } from "../components/AuditEvents/api";
@@ -64,6 +65,16 @@ const mainMenuItems: {
 			<Link to="/db-console" search={{ query: undefined }}>
 				<Database />
 				SQL console
+			</Link>
+		),
+	},
+	{
+		url: "/graphql",
+		title: "GraphQL console",
+		link: (
+			<Link to="/graphql">
+				<Waypoints />
+				GraphQL console
 			</Link>
 		),
 	},

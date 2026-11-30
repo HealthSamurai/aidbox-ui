@@ -1,0 +1,318 @@
+import type { RefObject } from "react";
+import { useEffect } from "react";
+import type { GraphqlConsoleActions } from "./graphql-console-context";
+
+function textResult(text: string) {
+	return { content: [{ type: "text" as const, text }] };
+}
+
+function jsonResult(value: unknown) {
+	return textResult(JSON.stringify(value, null, 2));
+}
+
+function variablesText(value: unknown): string {
+	if (value === undefined || value === null) return "";
+	return typeof value === "string" ? value : JSON.stringify(value, null, 2);
+}
+
+const TOOL_NAMES = [
+	"execute_graphql",
+	"run_graphql",
+	"get_graphql_query",
+	"set_graphql_query",
+	"get_graphql_variables",
+	"set_graphql_variables",
+	"prettify_graphql",
+	"get_graphql_response",
+	"get_graphql_schema_status",
+	"reload_graphql_schema",
+	"search_graphql_schema",
+	"describe_graphql_type",
+	"open_graphql_docs",
+	"get_graphql_history",
+	"open_graphql_history_entry",
+] as const;
+
+export function useWebMCPGraphqlConsole(
+	actionsRef: RefObject<GraphqlConsoleActions>,
+) {
+	useEffect(() => {
+		if (!navigator.modelContext) return;
+
+		navigator.modelContext.registerTool({
+			name: "execute_graphql",
+			description:
+				"[GraphQL Console] Put a query (and optionally variables) into the editors and run it " +
+				"against Aidbox's /$graphql. Returns HTTP status, duration, the number of GraphQL " +
+				"errors, and the response body. Aidbox reports GraphQL errors with HTTP 200 " +
+				"in the body's `errors` array.",
+			inputSchema: {
+				type: "object",
+				properties: {
+					query: { type: "string", description: "GraphQL document" },
+					variables: {
+						type: ["object", "string"],
+						description: "Variables as a JSON object or a JSON string",
+					},
+					operationName: {
+						type: "string",
+						description:
+							"Operation to run when the document has several. Defaults to the first one.",
+					},
+				},
+				required: ["query"],
+			},
+			execute: async (args: Record<string, unknown>) => {
+				const actions = actionsRef.current;
+				actions.setQuery(String(args.query ?? ""));
+				actions.setVariables(variablesText(args.variables));
+				const operationName =
+					typeof args.operationName === "string"
+						? args.operationName
+						: undefined;
+				return jsonResult(await actions.run(operationName));
+			},
+		});
+
+		navigator.modelContext.registerTool({
+			name: "run_graphql",
+			description:
+				"[GraphQL Console] Run the query in the editor as is. Runs the operation under " +
+				"the cursor, or `operationName` when given.",
+			inputSchema: {
+				type: "object",
+				properties: {
+					operationName: {
+						type: "string",
+						description: "Operation to run when the document has several",
+					},
+				},
+			},
+			execute: async (args: Record<string, unknown>) => {
+				const operationName =
+					typeof args.operationName === "string"
+						? args.operationName
+						: undefined;
+				return jsonResult(await actionsRef.current.run(operationName));
+			},
+		});
+
+		navigator.modelContext.registerTool({
+			name: "get_graphql_query",
+			description: "[GraphQL Console] Get the query editor content.",
+			inputSchema: { type: "object", properties: {} },
+			execute: async () => textResult(actionsRef.current.getQuery()),
+		});
+
+		navigator.modelContext.registerTool({
+			name: "set_graphql_query",
+			description:
+				"[GraphQL Console] Replace the query editor content without running it.",
+			inputSchema: {
+				type: "object",
+				properties: {
+					query: { type: "string", description: "GraphQL document" },
+				},
+				required: ["query"],
+			},
+			execute: async (args: { query: string }) => {
+				actionsRef.current.setQuery(args.query);
+				return textResult("Query set");
+			},
+		});
+
+		navigator.modelContext.registerTool({
+			name: "get_graphql_variables",
+			description: "[GraphQL Console] Get the variables editor content (JSON).",
+			inputSchema: { type: "object", properties: {} },
+			execute: async () => textResult(actionsRef.current.getVariables()),
+		});
+
+		navigator.modelContext.registerTool({
+			name: "set_graphql_variables",
+			description:
+				"[GraphQL Console] Replace the variables editor content. Pass an empty string to clear it.",
+			inputSchema: {
+				type: "object",
+				properties: {
+					variables: {
+						type: ["object", "string"],
+						description: "Variables as a JSON object or a JSON string",
+					},
+				},
+				required: ["variables"],
+			},
+			execute: async (args: Record<string, unknown>) => {
+				actionsRef.current.setVariables(variablesText(args.variables));
+				return textResult("Variables set");
+			},
+		});
+
+		navigator.modelContext.registerTool({
+			name: "prettify_graphql",
+			description:
+				"[GraphQL Console] Format the query and the variables. A query with comments is left as is.",
+			inputSchema: { type: "object", properties: {} },
+			execute: async () => {
+				actionsRef.current.prettify();
+				return textResult(actionsRef.current.getQuery());
+			},
+		});
+
+		navigator.modelContext.registerTool({
+			name: "get_graphql_response",
+			description:
+				"[GraphQL Console] Get the last response: status, duration, GraphQL error count and body.",
+			inputSchema: { type: "object", properties: {} },
+			execute: async () => {
+				const response = actionsRef.current.getResponse();
+				return response ? jsonResult(response) : textResult("No response yet");
+			},
+		});
+
+		navigator.modelContext.registerTool({
+			name: "get_graphql_schema_status",
+			description:
+				"[GraphQL Console] Whether the schema (used for autocompletion, validation and docs) " +
+				"is loading, ready, or failed to load.",
+			inputSchema: { type: "object", properties: {} },
+			execute: async () => jsonResult(actionsRef.current.getSchemaStatus()),
+		});
+
+		navigator.modelContext.registerTool({
+			name: "reload_graphql_schema",
+			description:
+				"[GraphQL Console] Fetch the schema again, e.g. after loading FHIR packages or " +
+				"changing search parameters.",
+			inputSchema: { type: "object", properties: {} },
+			execute: async () => {
+				await actionsRef.current.reloadSchema();
+				return jsonResult(actionsRef.current.getSchemaStatus());
+			},
+		});
+
+		navigator.modelContext.registerTool({
+			name: "search_graphql_schema",
+			description:
+				"[GraphQL Console] Find types and root query fields by name. Root fields are " +
+				"`<Resource>` (read by id), `<Resource>List` (search) and `<Resource>History`.",
+			inputSchema: {
+				type: "object",
+				properties: {
+					term: {
+						type: "string",
+						description: "Case-insensitive substring of the name",
+					},
+					limit: {
+						type: "number",
+						description: "Maximum results per group (default 50)",
+					},
+				},
+				required: ["term"],
+			},
+			execute: async (args: Record<string, unknown>) => {
+				const limit = typeof args.limit === "number" ? args.limit : 50;
+				const result = actionsRef.current.searchSchema(
+					String(args.term ?? ""),
+					limit,
+				);
+				return result ? jsonResult(result) : textResult("Schema not loaded");
+			},
+		});
+
+		navigator.modelContext.registerTool({
+			name: "describe_graphql_type",
+			description:
+				"[GraphQL Console] Describe a type in GraphQL SDL, or one of its fields with all " +
+				"arguments. A type lists its fields with argument counts only.",
+			inputSchema: {
+				type: "object",
+				properties: {
+					type: { type: "string", description: "Type name, e.g. QueryType" },
+					field: {
+						type: "string",
+						description: "Field name, e.g. PatientList",
+					},
+				},
+				required: ["type"],
+			},
+			execute: async (args: Record<string, unknown>) => {
+				const field = typeof args.field === "string" ? args.field : undefined;
+				const description = actionsRef.current.describe(
+					String(args.type ?? ""),
+					field,
+				);
+				return textResult(
+					description ?? "Not found in the schema, or the schema is not loaded",
+				);
+			},
+		});
+
+		navigator.modelContext.registerTool({
+			name: "open_graphql_docs",
+			description:
+				"[GraphQL Console] Open a type, or a field of a type, in the Docs panel.",
+			inputSchema: {
+				type: "object",
+				properties: {
+					type: { type: "string", description: "Type name" },
+					field: { type: "string", description: "Field name" },
+				},
+				required: ["type"],
+			},
+			execute: async (args: Record<string, unknown>) => {
+				const field = typeof args.field === "string" ? args.field : undefined;
+				actionsRef.current.openDocs(String(args.type ?? ""), field);
+				return textResult("Docs opened");
+			},
+		});
+
+		navigator.modelContext.registerTool({
+			name: "get_graphql_history",
+			description:
+				"[GraphQL Console] Queries run in this browser, newest first.",
+			inputSchema: {
+				type: "object",
+				properties: {
+					search: {
+						type: "string",
+						description: "Filter by a substring of the query or variables",
+					},
+					limit: {
+						type: "number",
+						description: "Maximum entries (default 20)",
+					},
+				},
+			},
+			execute: async (args: Record<string, unknown>) => {
+				const search =
+					typeof args.search === "string" ? args.search : undefined;
+				const limit = typeof args.limit === "number" ? args.limit : 20;
+				return jsonResult(actionsRef.current.getHistory(search, limit));
+			},
+		});
+
+		navigator.modelContext.registerTool({
+			name: "open_graphql_history_entry",
+			description:
+				"[GraphQL Console] Load a history entry into the editors by its id (see get_graphql_history).",
+			inputSchema: {
+				type: "object",
+				properties: { id: { type: "string", description: "Entry id" } },
+				required: ["id"],
+			},
+			execute: async (args: { id: string }) =>
+				textResult(
+					actionsRef.current.openHistoryEntry(args.id)
+						? "History entry opened"
+						: `No history entry with id ${args.id}`,
+				),
+		});
+
+		return () => {
+			for (const name of TOOL_NAMES) {
+				navigator.modelContext?.unregisterTool(name);
+			}
+		};
+	}, [actionsRef]);
+}

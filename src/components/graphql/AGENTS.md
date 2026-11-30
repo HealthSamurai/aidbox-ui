@@ -1,0 +1,26 @@
+# graphql/
+
+The GraphQL Console at `/graphql`: queries to Aidbox's `POST /$graphql`. The route file is `src/routes/graphql.tsx`; WebMCP tools are in `src/webmcp/graphql-console.ts`.
+
+## Files
+
+| File | Description |
+|------|-------------|
+| `page.tsx` | `GraphqlConsolePage`: layout, run/stop, prettify, editor state in localStorage, WebMCP actions |
+| `editor.ts` | CodeMirror extensions for the query editor (language, completion, lint, hover), `operationToRun`, `prettifyQuery` |
+| `schema.ts` | `useGraphqlSchema` (introspection via TanStack Query), schema search and SDL descriptions for WebMCP |
+| `request.ts` | `postGraphql`, `graphqlErrors`, `parseVariables` |
+| `response-pane.tsx` | Response header (GraphQL errors, status, time, copy) and the read-only JSON viewer |
+| `left-menu.tsx` | Docs and History tabs, the panel toggle |
+| `docs-explorer.tsx` | Schema docs: root query fields, types, fields with arguments; navigation is a stack owned by the page |
+| `history.ts` | `useGraphqlHistory`: run queries in localStorage, newest first, at most 100 |
+
+## Decisions
+
+- The query editor is the kit `CodeEditor` with `mode="sql"` and `graphqlEditorExtensions`. The kit has no GraphQL mode, and its default JSON mode lints every document as JSON. `sql` adds only its language and highlighting; `Prec.highest` makes GraphQL the language, and completion uses an `override` so the language data isn't registered twice.
+- Completion, lint and hover come from `graphql-language-service`; the Lezer grammar, the schema state field and `updateSchema` come from `cm6-graphql`. Completion `type` values pick the kit's icons, and fields that return resources get `"type"` so the kit lists data fields before Aidbox's reverse references (`*_as_*`).
+- Aidbox ignores `operationName` and rejects documents with several operations. `operationToRun` sends the chosen operation with the fragments it uses and blanks out the rest, keeping line breaks so error locations match the editor.
+- Requests go through `client.authProvider.fetch` rather than `client.rawRequest` so STOP can abort them. GraphQL errors arrive with HTTP 200 in `errors`.
+- The introspection response is about 12 MB with the default packages, so the schema is fetched once per page visit (`staleTime: Infinity`) and refetched only by the reload button.
+- History stays in localStorage: Aidbox's `ui_history.type` allows only `http` and `sql`.
+- Prettify refuses documents with comments, because `graphql`'s printer drops them.
