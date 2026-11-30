@@ -6,6 +6,13 @@ import claudeChat from "./vite-plugin-claude-chat.ts";
 
 const ReactCompilerConfig = {};
 
+// The kit's package.json has no "sideEffects" field, so Rollup keeps every module
+// its index re-exports in the chunk that imports the index. That put CodeMirror,
+// react-hook-form and other kit dependencies into the entry chunk even when only
+// lazy pages use them. The kit's JS modules have no top-level side effects.
+const KIT_JS_MODULE =
+	/\/node_modules\/@health-samurai\/react-components\/dist\/.+\.js$/;
+
 export default defineConfig({
 	base: "./",
 	optimizeDeps: {
@@ -52,6 +59,20 @@ export default defineConfig({
 	resolve: {
 		alias: {
 			"@aidbox-ui": "/src",
+		},
+	},
+	build: {
+		rollupOptions: {
+			treeshake: {
+				moduleSideEffects: (id) => !KIT_JS_MODULE.test(id),
+			},
+			output: {
+				// Otherwise every icon shared by a different set of pages becomes its
+				// own sub-kilobyte chunk, and a page loads dozens of them. Rollup puts
+				// React, the icons' only dependency, into this chunk too.
+				manualChunks: (id) =>
+					id.includes("/node_modules/lucide-react/") ? "icons" : undefined,
+			},
 		},
 	},
 });

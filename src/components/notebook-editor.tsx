@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAidboxClient } from "../AidboxClient";
+import { ConfirmDialog } from "./confirm-dialog";
+import { MeasureCellView } from "./notebook-measure/measure-cell";
 import {
 	type Cell,
 	CellView,
@@ -20,9 +22,7 @@ import {
 	SqlCellView,
 	SqlQueryCellView,
 	ViewDefinitionCellView,
-} from "../routes/notebooks.$id";
-import { ConfirmDialog } from "./confirm-dialog";
-import { MeasureCellView } from "./notebook-measure/measure-cell";
+} from "./notebook-view";
 
 export type CellType =
 	| "rest"
