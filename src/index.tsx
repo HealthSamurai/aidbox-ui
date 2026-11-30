@@ -16,6 +16,17 @@ if (
 	window.location.href = getAidboxBaseURL();
 }
 
+// After an Aidbox upgrade, an open tab still requests chunks by their old names.
+// TanStack Router reloads the page when a route chunk fails to load, but not when
+// a React.lazy one does; Vite reports both here. Reload once per error message so
+// a chunk that stays broken can't cause a reload loop.
+window.addEventListener("vite:preloadError", (event) => {
+	const key = `aidbox_ui_reload:${event.payload.message}`;
+	if (sessionStorage.getItem(key)) return;
+	sessionStorage.setItem(key, "1");
+	window.location.reload();
+});
+
 const router = createRouter({ basepath: UI_BASE_PATH, routeTree });
 
 const queryClient = new QueryClient({
