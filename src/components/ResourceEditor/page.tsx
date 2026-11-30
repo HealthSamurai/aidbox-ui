@@ -63,7 +63,11 @@ import {
 import { deleteResource, fetchResource } from "./api";
 import { EditTabContent } from "./edit-tab-content";
 import { type EditorMode, pageId, type ResourceEditorTab } from "./types";
-import { VersionsTab } from "./versions-tab";
+
+// The diff view of the History tab brings highlight.js with all its languages.
+const VersionsTab = React.lazy(() =>
+	import("./versions-tab").then((module) => ({ default: module.VersionsTab })),
+);
 
 // The SDC builders and previews load with their tab, so the editor of every
 // other resource type does not carry them.
@@ -951,11 +955,13 @@ export const ResourceEditorPage = ({
 			trigger: <HSComp.TabsTrigger value="history">History</HSComp.TabsTrigger>,
 			content: (
 				<HSComp.TabsContent value={"history"}>
-					<VersionsTab
-						id={id}
-						resourceType={resourceType}
-						actionsRef={actionsRef}
-					/>
+					<React.Suspense fallback={null}>
+						<VersionsTab
+							id={id}
+							resourceType={resourceType}
+							actionsRef={actionsRef}
+						/>
+					</React.Suspense>
 				</HSComp.TabsContent>
 			),
 		});
