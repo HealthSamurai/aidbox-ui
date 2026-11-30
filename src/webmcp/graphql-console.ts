@@ -46,7 +46,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "execute_graphql",
 			description:
-				"[GraphQL Console] Put a query (and optionally variables) into the selected tab's editors and run it " +
+				"[GraphQL] Put a query (and optionally variables) into the selected tab's editors and run it " +
 				"against Aidbox's /$graphql. Returns HTTP status, duration, the number of GraphQL " +
 				"errors, and the response body. Aidbox reports GraphQL errors with HTTP 200 " +
 				"in the body's `errors` array.",
@@ -81,7 +81,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "run_graphql",
 			description:
-				"[GraphQL Console] Run the query in the editor as is. Runs the operation under " +
+				"[GraphQL] Run the query in the editor as is. Runs the operation under " +
 				"the cursor, or `operationName` when given.",
 			inputSchema: {
 				type: "object",
@@ -103,7 +103,7 @@ export function useWebMCPGraphqlConsole(
 
 		navigator.modelContext.registerTool({
 			name: "get_graphql_query",
-			description: "[GraphQL Console] Get the query editor content.",
+			description: "[GraphQL] Get the query editor content.",
 			inputSchema: { type: "object", properties: {} },
 			execute: async () => textResult(actionsRef.current.getQuery()),
 		});
@@ -111,7 +111,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "set_graphql_query",
 			description:
-				"[GraphQL Console] Replace the query editor content without running it.",
+				"[GraphQL] Replace the query editor content without running it.",
 			inputSchema: {
 				type: "object",
 				properties: {
@@ -127,7 +127,7 @@ export function useWebMCPGraphqlConsole(
 
 		navigator.modelContext.registerTool({
 			name: "get_graphql_variables",
-			description: "[GraphQL Console] Get the variables editor content (JSON).",
+			description: "[GraphQL] Get the variables editor content (JSON).",
 			inputSchema: { type: "object", properties: {} },
 			execute: async () => textResult(actionsRef.current.getVariables()),
 		});
@@ -135,7 +135,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "set_graphql_variables",
 			description:
-				"[GraphQL Console] Replace the variables editor content. Pass an empty string to clear it.",
+				"[GraphQL] Replace the variables editor content. Pass an empty string to clear it.",
 			inputSchema: {
 				type: "object",
 				properties: {
@@ -155,7 +155,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "prettify_graphql",
 			description:
-				"[GraphQL Console] Format the query and the variables. A query with comments is left as is.",
+				"[GraphQL] Format the query and the variables. A query with comments is left as is.",
 			inputSchema: { type: "object", properties: {} },
 			execute: async () => {
 				actionsRef.current.prettify();
@@ -166,7 +166,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "get_graphql_response",
 			description:
-				"[GraphQL Console] Get the last response: status, duration, GraphQL error count and body.",
+				"[GraphQL] Get the last response: status, duration, GraphQL error count and body.",
 			inputSchema: { type: "object", properties: {} },
 			execute: async () => {
 				const response = actionsRef.current.getResponse();
@@ -177,7 +177,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "get_graphql_schema_status",
 			description:
-				"[GraphQL Console] Whether the schema (used for autocompletion, validation and docs) " +
+				"[GraphQL] Whether the schema (used for autocompletion, validation and docs) " +
 				"is loading, ready, or failed to load.",
 			inputSchema: { type: "object", properties: {} },
 			execute: async () => jsonResult(actionsRef.current.getSchemaStatus()),
@@ -186,7 +186,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "reload_graphql_schema",
 			description:
-				"[GraphQL Console] Fetch the schema again, e.g. after loading FHIR packages or " +
+				"[GraphQL] Fetch the schema again, e.g. after loading FHIR packages or " +
 				"changing search parameters.",
 			inputSchema: { type: "object", properties: {} },
 			execute: async () => {
@@ -198,7 +198,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "search_graphql_schema",
 			description:
-				"[GraphQL Console] Find types and root query fields by name. Root fields are " +
+				"[GraphQL] Find types and root query fields by name. Root fields are " +
 				"`<Resource>` (read by id), `<Resource>List` (search) and `<Resource>History`.",
 			inputSchema: {
 				type: "object",
@@ -227,7 +227,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "describe_graphql_type",
 			description:
-				"[GraphQL Console] Describe a type in GraphQL SDL, or one of its fields with all " +
+				"[GraphQL] Describe a type in GraphQL SDL, or one of its fields with all " +
 				"arguments. A type lists its fields with argument counts only.",
 			inputSchema: {
 				type: "object",
@@ -255,7 +255,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "open_graphql_docs",
 			description:
-				"[GraphQL Console] Open a type, or a field of a type, in the Docs panel.",
+				"[GraphQL] Open a type, or a field of a type, in the Docs panel.",
 			inputSchema: {
 				type: "object",
 				properties: {
@@ -273,8 +273,7 @@ export function useWebMCPGraphqlConsole(
 
 		navigator.modelContext.registerTool({
 			name: "get_graphql_history",
-			description:
-				"[GraphQL Console] Queries run in this browser, newest first.",
+			description: "[GraphQL] Queries run in this browser, newest first.",
 			inputSchema: {
 				type: "object",
 				properties: {
@@ -299,7 +298,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "open_graphql_history_entry",
 			description:
-				"[GraphQL Console] Open a history entry by its id (see get_graphql_history): selects the tab " +
+				"[GraphQL] Open a history entry by its id (see get_graphql_history): selects the tab " +
 				"with the same query and variables, or opens a new one.",
 			inputSchema: {
 				type: "object",
@@ -317,7 +316,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "list_graphql_tabs",
 			description:
-				"[GraphQL Console] List the query tabs in order: id, title (operation name or first " +
+				"[GraphQL] List the query tabs in order: id, title (operation name or first " +
 				"root field) and whether the tab is selected. The query tools work on the selected tab.",
 			inputSchema: { type: "object", properties: {} },
 			execute: async () => jsonResult(actionsRef.current.listTabs()),
@@ -325,7 +324,7 @@ export function useWebMCPGraphqlConsole(
 
 		navigator.modelContext.registerTool({
 			name: "select_graphql_tab",
-			description: "[GraphQL Console] Select a query tab by its id.",
+			description: "[GraphQL] Select a query tab by its id.",
 			inputSchema: {
 				type: "object",
 				properties: { id: { type: "string", description: "Tab id" } },
@@ -342,7 +341,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "add_graphql_tab",
 			description:
-				"[GraphQL Console] Open a new query tab, optionally with a query and variables, and select it.",
+				"[GraphQL] Open a new query tab, optionally with a query and variables, and select it.",
 			inputSchema: {
 				type: "object",
 				properties: {
@@ -365,7 +364,7 @@ export function useWebMCPGraphqlConsole(
 		navigator.modelContext.registerTool({
 			name: "close_graphql_tab",
 			description:
-				"[GraphQL Console] Close a query tab, the selected one when id is omitted. " +
+				"[GraphQL] Close a query tab, the selected one when id is omitted. " +
 				"Closing the last tab leaves an empty one.",
 			inputSchema: {
 				type: "object",

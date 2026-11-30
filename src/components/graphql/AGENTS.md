@@ -1,6 +1,6 @@
 # graphql/
 
-The GraphQL Console at `/graphql`: queries to Aidbox's `POST /$graphql`. The route file is `src/routes/graphql.tsx`; WebMCP tools are in `src/webmcp/graphql-console.ts`.
+The GraphQL page at `/graphql`: queries to Aidbox's `POST /$graphql`. The route file is `src/routes/graphql.tsx`; WebMCP tools are in `src/webmcp/graphql-console.ts`.
 
 ## Files
 

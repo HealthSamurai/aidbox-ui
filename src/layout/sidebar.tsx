@@ -70,11 +70,11 @@ const mainMenuItems: {
 	},
 	{
 		url: "/graphql",
-		title: "GraphQL console",
+		title: "GraphQL",
 		link: (
 			<Link to="/graphql">
 				<Waypoints />
-				GraphQL console
+				GraphQL
 			</Link>
 		),
 	},

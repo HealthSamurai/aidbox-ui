@@ -14,7 +14,7 @@ export const GRAPHQL_HISTORY_KEY = "graphql-console-history";
 const MAX_ENTRIES = 100;
 
 /**
- * Queries run in the GraphQL console, newest first, in localStorage.
+ * Queries run on the GraphQL page, newest first, in localStorage.
  *
  * Aidbox's `ui_history` resource keeps the REST and SQL console history, but its
  * `type` only allows "http" and "sql".

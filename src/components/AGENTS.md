@@ -14,7 +14,7 @@ Feature-level components organized by domain. Each subdirectory is a self-contai
 | `SDCConfig/` | SDCConfig Builder | Form editor for SDCConfig in ResourceEditor |
 | `SDCVoiceAgent/` | Voice agent Builder | Editor and test console for SDCVoiceAgent in ResourceEditor |
 | `rest/` | REST Console helpers | Tab management, header/param editors, collections for REST Console |
-| `graphql/` | GraphQL Console | Query editor, schema docs and history for Aidbox's `/$graphql` at `/graphql` |
+| `graphql/` | GraphQL | Query editor, schema docs and history for Aidbox's `/$graphql` at `/graphql` |
 
 ## Shared Component
 

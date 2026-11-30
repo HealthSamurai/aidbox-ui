@@ -204,7 +204,7 @@ const pages = [
 	{
 		name: "graphql_console",
 		description:
-			"GraphQL console for Aidbox's /$graphql (queries only; no mutations)",
+			"GraphQL page for Aidbox's /$graphql (queries only; no mutations)",
 		path: "/graphql",
 		tools: [
 			"execute_graphql(query, variables?, operationName?) - Fill the editors and run",
@@ -221,7 +221,11 @@ const pages = [
 			"describe_graphql_type(type, field?) - Type or field in GraphQL SDL",
 			"open_graphql_docs(type, field?) - Open the Docs panel",
 			"get_graphql_history(search?, limit?) - Queries run in this browser",
-			"open_graphql_history_entry(id) - Load a history entry",
+			"open_graphql_history_entry(id) - Select or open the tab with a history entry",
+			"list_graphql_tabs() - List query tabs",
+			"select_graphql_tab(id) - Select a query tab",
+			"add_graphql_tab(query?, variables?) - Open a query tab",
+			"close_graphql_tab(id?) - Close a query tab, the selected one by default",
 		],
 	},
 	{
