@@ -11,6 +11,7 @@ Helper components for the REST Console page (main logic lives in `src/routes/res
 | `left-menu.tsx` | Left sidebar with history and collections. `LeftMenuContext` for open/close state, `LeftMenuToggle` button. |
 | `headers-editor.tsx` | HTTP headers key-value editor table |
 | `params-editor.tsx` | Query parameters key-value editor table |
+| `open-in-rest-console.ts` | `addRestConsoleTab()` - adds a selected tab with a request to the stored tabs; other pages use it to open a request in the console |
 
 ## Key Patterns
 

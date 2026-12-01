@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import Fuse from "fuse.js";
-import { Pin, PlusIcon, Search, X } from "lucide-react";
+import { Pin, PlusIcon } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { useAidboxClient } from "../../AidboxClient";
 import { createFuzzySearch } from "../../utils/fuzzy-search";
@@ -17,6 +17,7 @@ import { parseQuery, tagSlug } from "../../utils/tag-search";
 import { useWebMCPIGBrowser } from "../../webmcp/ig-browser";
 import type { IGBrowserActions } from "../../webmcp/ig-browser-context";
 import { EmptyState } from "../empty-state";
+import { TagBadge, TagSearchBar, takeTypedTags } from "../tag-search";
 
 type Installation = {
 	intention?: string;
@@ -84,8 +85,6 @@ function usePackagesData() {
 	});
 }
 
-const CHIP_STYLE = "bg-blue-50 text-text-info-primary";
-
 function itemTagSlugs(item: PackageItem): string[] {
 	return item.tags.map(tagSlug);
 }
@@ -120,22 +119,6 @@ function applyFavorites(
 		if (af === bf) return 0;
 		return af ? -1 : 1;
 	});
-}
-
-function Badge({ text, onClick }: { text: string; onClick: () => void }) {
-	return (
-		<button
-			type="button"
-			onClick={(e) => {
-				e.preventDefault();
-				e.stopPropagation();
-				onClick();
-			}}
-			className="shrink-0 text-[11px] leading-4 normal-case whitespace-nowrap cursor-pointer hover:underline text-text-info-primary"
-		>
-			#{text}
-		</button>
-	);
 }
 
 const ItemCard = React.memo(function ItemCard({
@@ -177,7 +160,7 @@ const ItemCard = React.memo(function ItemCard({
 					)}
 					<div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-2">
 						{item.tags.map((t) => (
-							<Badge key={t} text={t} onClick={() => onTagClick(t)} />
+							<TagBadge key={t} text={t} onClick={() => onTagClick(t)} />
 						))}
 					</div>
 				</div>
@@ -197,68 +180,6 @@ const ItemCard = React.memo(function ItemCard({
 		</li>
 	);
 });
-
-function SearchBar({
-	chips,
-	textPart,
-	inputRef,
-	onTextChange,
-	onRemoveChip,
-	onClear,
-	onInputKeyDown,
-}: {
-	chips: string[];
-	textPart: string;
-	inputRef: (el: HTMLInputElement | null) => void;
-	onTextChange: (next: string) => void;
-	onRemoveChip: (slug: string) => void;
-	onClear: () => void;
-	onInputKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
-}) {
-	return (
-		<div className="flex flex-1 items-center gap-2 min-h-9 px-3 py-1 rounded-lg border border-border-primary bg-bg-primary flex-wrap">
-			<Search className="size-4 text-text-tertiary shrink-0" />
-			{chips.map((chip) => (
-				<button
-					key={chip}
-					type="button"
-					aria-label={`Remove tag ${chip}`}
-					onClick={() => onRemoveChip(chip)}
-					className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] leading-4 whitespace-nowrap cursor-pointer ${CHIP_STYLE}`}
-				>
-					#{chip}
-					<X className="size-3 opacity-70" />
-				</button>
-			))}
-			<input
-				ref={inputRef}
-				value={textPart}
-				onChange={(e) => onTextChange(e.target.value)}
-				onKeyDown={(e) => {
-					const last = chips[chips.length - 1];
-					if (e.key === "Backspace" && textPart === "" && last) {
-						e.preventDefault();
-						onRemoveChip(last);
-						return;
-					}
-					onInputKeyDown?.(e);
-				}}
-				placeholder={
-					chips.length === 0 ? "Search packages by name or description…" : ""
-				}
-				className="flex-1 min-w-[80px] bg-transparent outline-none typo-body text-text-primary placeholder:text-text-tertiary"
-			/>
-			{(chips.length > 0 || textPart.length > 0) && (
-				<HSComp.IconButton
-					variant="link"
-					aria-label="Clear"
-					onClick={onClear}
-					icon={<X />}
-				/>
-			)}
-		</div>
-	);
-}
 
 export function Browser() {
 	const search = useSearch({ from: "/ig/" });
@@ -380,35 +301,13 @@ export function Browser() {
 		setTags(chips.filter((c) => c !== tag));
 	};
 	const updateTextPart = (next: string) => {
-		// last token without trailing whitespace is "in progress" — don't parse yet
-		let toParse = next;
-		let tail = "";
-		if (!/\s$/.test(next)) {
-			const m = next.match(/^(.*\s)(\S*)$/);
-			if (m) {
-				toParse = m[1] ?? "";
-				tail = m[2] ?? "";
-			} else {
-				toParse = "";
-				tail = next;
-			}
-		}
-		const parsed = parseQuery(toParse);
-		if (parsed.chips.length > 0) {
-			const seen = new Set(chips.map(tagSlug));
-			const extra: string[] = [];
-			for (const c of parsed.chips) {
-				const s = tagSlug(c);
-				if (!seen.has(s)) {
-					extra.push(c);
-					seen.add(s);
-				}
-			}
-			if (extra.length > 0) setTags([...chips, ...extra]);
-			setText([parsed.text, tail].filter(Boolean).join(" "));
-		} else {
+		const typed = takeTypedTags(next, chips);
+		if (!typed) {
 			setText(next);
+			return;
 		}
+		if (typed.chips.length > chips.length) setTags(typed.chips);
+		setText(typed.text);
 	};
 	const onClear = () => {
 		setTags([]);
@@ -535,9 +434,10 @@ export function Browser() {
 		<div ref={scrollRef} className="h-full overflow-y-auto pb-[250px]">
 			<div className="sticky top-0 z-10 bg-bg-primary py-4 shadow-[0_10px_10px_0_var(--color-bg-primary)]">
 				<div className="mx-auto max-w-[990px] px-8 flex items-start gap-3">
-					<SearchBar
+					<TagSearchBar
 						chips={chips}
 						textPart={inputText}
+						placeholder="Search packages by name or description…"
 						inputRef={setSearchInputRef}
 						onTextChange={updateTextPart}
 						onRemoveChip={removeChip}

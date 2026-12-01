@@ -11,6 +11,7 @@ import {
 } from "@health-samurai/react-components";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+	BookOpenText,
 	ChartNoAxesCombined,
 	ClipboardCheck,
 	Columns3Cog,
@@ -54,6 +55,16 @@ const mainMenuItems: {
 			<Link to="/rest">
 				<SquareTerminal />
 				REST console
+			</Link>
+		),
+	},
+	{
+		url: "/api",
+		title: "API reference",
+		link: (
+			<Link to="/api">
+				<BookOpenText />
+				API reference
 			</Link>
 		),
 	},
