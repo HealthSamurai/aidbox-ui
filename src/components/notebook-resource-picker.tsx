@@ -1,7 +1,14 @@
 import type { Bundle } from "@aidbox-ui/fhir-types/hl7-fhir-r5-core";
 import * as HSComp from "@health-samurai/react-components";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, FileCode2, Layers, Table } from "lucide-react";
+import {
+	ChevronDown,
+	ClipboardCheck,
+	ClipboardList,
+	FileCode2,
+	Layers,
+	Table,
+} from "lucide-react";
 import * as React from "react";
 import { useAidboxClient } from "../AidboxClient";
 import {
@@ -15,7 +22,12 @@ import {
 // just run an existing one — so a `url` is not required: candidates are listed
 // regardless of `url`, and the cell references the resource by `Type/id`.
 
-type CandidateKind = "ViewDefinition" | "SQLQuery" | "SQLView";
+export type CandidateKind =
+	| "ViewDefinition"
+	| "SQLQuery"
+	| "SQLView"
+	| "Questionnaire"
+	| "QuestionnaireResponse";
 
 type RelatedArtifactRef = { url: string; label?: string };
 
@@ -28,6 +40,9 @@ type CandidateOption = {
 	description?: string;
 	resource?: string;
 	relatedArtifacts?: RelatedArtifactRef[];
+	/** A QuestionnaireResponse's questionnaire canonical. */
+	questionnaire?: string;
+	status?: string;
 	createdAt?: string;
 };
 
@@ -38,6 +53,8 @@ type RawCandidate = {
 	title?: string;
 	description?: string;
 	resource?: string;
+	questionnaire?: string;
+	status?: string;
 	relatedArtifact?: Array<{
 		type?: string;
 		label?: string;
@@ -59,8 +76,25 @@ function extractCreatedAt(r: RawCandidate): string | undefined {
 }
 
 function referenceFor(c: CandidateOption): string {
-	return `${c.kind === "ViewDefinition" ? "ViewDefinition" : "Library"}/${c.id}`;
+	if (c.kind === "SQLQuery" || c.kind === "SQLView") return `Library/${c.id}`;
+	return `${c.kind}/${c.id}`;
 }
+
+const KIND_ICON: Record<CandidateKind, typeof Table> = {
+	ViewDefinition: Table,
+	SQLQuery: FileCode2,
+	SQLView: Layers,
+	Questionnaire: ClipboardList,
+	QuestionnaireResponse: ClipboardCheck,
+};
+
+const KIND_ACCENT: Record<CandidateKind, string> = {
+	ViewDefinition: "text-text-info-primary",
+	SQLQuery: "text-text-warning-primary",
+	SQLView: "text-text-success-primary",
+	Questionnaire: "text-text-info-primary",
+	QuestionnaireResponse: "text-text-success-primary",
+};
 
 function Badge({ text, accentClass }: { text: string; accentClass: string }) {
 	return (
@@ -84,6 +118,46 @@ function useDebouncedValue<T>(value: T, delay: number): T {
 	return v;
 }
 
+const CANDIDATE_SOURCES: {
+	kind: CandidateKind;
+	url: string;
+	params?: Array<[string, string]>;
+}[] = [
+	{ kind: "ViewDefinition", url: "/fhir/ViewDefinition" },
+	{
+		kind: "SQLQuery",
+		url: "/fhir/Library",
+		params: [["type", SQL_QUERY_TYPE_TOKEN]],
+	},
+	{
+		kind: "SQLView",
+		url: "/fhir/Library",
+		params: [["type", SQL_VIEW_TYPE_TOKEN]],
+	},
+	{ kind: "Questionnaire", url: "/fhir/Questionnaire" },
+	{ kind: "QuestionnaireResponse", url: "/fhir/QuestionnaireResponse" },
+];
+
+function toCandidate(r: RawCandidate, kind: CandidateKind): CandidateOption {
+	const relatedArtifacts = (r.relatedArtifact ?? []).flatMap((ra) =>
+		ra.resource ? [{ url: ra.resource, label: ra.label }] : [],
+	);
+	return {
+		url: r.url,
+		kind,
+		id: r.id,
+		name: r.name,
+		title: r.title,
+		description: r.description,
+		resource: kind === "ViewDefinition" ? r.resource : undefined,
+		relatedArtifacts:
+			relatedArtifacts.length > 0 ? relatedArtifacts : undefined,
+		questionnaire: r.questionnaire,
+		status: kind === "QuestionnaireResponse" ? r.status : undefined,
+		createdAt: extractCreatedAt(r),
+	};
+}
+
 function useCandidates(
 	search: string,
 	enabled = true,
@@ -101,69 +175,23 @@ function useCandidates(
 				["_sort", "-_createdAt"],
 			];
 			if (debouncedSearch) baseParams.push(["_ilike", debouncedSearch]);
-			const want = (k: CandidateKind) => kinds.includes(k);
-			const [vd, sqlQueryLib, sqlViewLib] = await Promise.all([
-				want("ViewDefinition")
-					? client.request<Bundle>({
-							method: "GET",
-							url: "/fhir/ViewDefinition",
-							params: baseParams,
-						})
-					: null,
-				want("SQLQuery")
-					? client.request<Bundle>({
-							method: "GET",
-							url: "/fhir/Library",
-							params: [...baseParams, ["type", SQL_QUERY_TYPE_TOKEN]],
-						})
-					: null,
-				want("SQLView")
-					? client.request<Bundle>({
-							method: "GET",
-							url: "/fhir/Library",
-							params: [...baseParams, ["type", SQL_VIEW_TYPE_TOKEN]],
-						})
-					: null,
-			]);
-			const out: CandidateOption[] = [];
-			if (vd?.isOk()) {
-				for (const entry of vd.value.resource.entry ?? []) {
-					const r = entry.resource as unknown as RawCandidate;
-					out.push({
-						url: r.url,
-						kind: "ViewDefinition",
-						id: r.id,
-						name: r.name,
-						title: r.title,
-						description: r.description,
-						resource: r.resource,
-						createdAt: extractCreatedAt(r),
-					});
-				}
-			}
-			for (const [res, kind] of [
-				[sqlQueryLib, "SQLQuery"],
-				[sqlViewLib, "SQLView"],
-			] as const) {
-				if (!res?.isOk()) continue;
-				for (const entry of res.value.resource.entry ?? []) {
-					const r = entry.resource as unknown as RawCandidate;
-					const relatedArtifacts = (r.relatedArtifact ?? []).flatMap((ra) =>
-						ra.resource ? [{ url: ra.resource, label: ra.label }] : [],
-					);
-					out.push({
-						url: r.url,
-						kind,
-						id: r.id,
-						name: r.name,
-						title: r.title,
-						description: r.description,
-						relatedArtifacts:
-							relatedArtifacts.length > 0 ? relatedArtifacts : undefined,
-						createdAt: extractCreatedAt(r),
-					});
-				}
-			}
+			const sources = CANDIDATE_SOURCES.filter((s) => kinds.includes(s.kind));
+			const results = await Promise.all(
+				sources.map((s) =>
+					client.request<Bundle>({
+						method: "GET",
+						url: s.url,
+						params: [...baseParams, ...(s.params ?? [])],
+					}),
+				),
+			);
+			const out = results.flatMap((res, i) => {
+				const kind = sources[i]?.kind;
+				if (!kind || !res.isOk()) return [];
+				return (res.value.resource.entry ?? []).map((entry) =>
+					toCandidate(entry.resource as unknown as RawCandidate, kind),
+				);
+			});
 			out.sort((a, b) => {
 				const da = a.createdAt ? new Date(a.createdAt).getTime() : 0;
 				const db = b.createdAt ? new Date(b.createdAt).getTime() : 0;
@@ -180,12 +208,14 @@ export function NotebookResourcePicker({
 	className,
 	kinds,
 	placeholder,
+	searchPlaceholder = "Search view or query…",
 }: {
 	value: string | undefined;
 	onChange: (reference: string) => void;
 	className?: string;
 	kinds?: CandidateKind[];
 	placeholder?: string;
+	searchPlaceholder?: string;
 }) {
 	const [open, setOpen] = React.useState(false);
 	const [search, setSearch] = React.useState("");
@@ -229,7 +259,7 @@ export function NotebookResourcePicker({
 				<div ref={commandRef}>
 					<HSComp.Command shouldFilter={false}>
 						<HSComp.CommandInput
-							placeholder="Search view or query…"
+							placeholder={searchPlaceholder}
 							value={search}
 							onValueChange={setSearch}
 						/>
@@ -244,20 +274,28 @@ export function NotebookResourcePicker({
 							{candidates.map((c) => {
 								const label = c.title || c.name || c.id;
 								const isView = c.kind === "ViewDefinition";
-								const Icon =
-									c.kind === "ViewDefinition"
-										? Table
-										: c.kind === "SQLView"
-											? Layers
-											: FileCode2;
+								const Icon = KIND_ICON[c.kind];
 								const kindLabel = c.kind;
-								const accentClass =
-									c.kind === "ViewDefinition"
-										? "text-text-info-primary"
-										: c.kind === "SQLView"
-											? "text-text-success-primary"
-											: "text-text-warning-primary";
+								const accentClass = KIND_ACCENT[c.kind];
 								const badges: React.ReactNode[] = [];
+								if (c.questionnaire) {
+									badges.push(
+										<Badge
+											key="questionnaire"
+											text={c.questionnaire}
+											accentClass="text-text-info-primary"
+										/>,
+									);
+								}
+								if (c.status) {
+									badges.push(
+										<Badge
+											key="status"
+											text={c.status}
+											accentClass="text-text-secondary"
+										/>,
+									);
+								}
 								if (isView && c.resource) {
 									badges.push(
 										<Badge
@@ -267,7 +305,7 @@ export function NotebookResourcePicker({
 										/>,
 									);
 								}
-								if (!isView && c.relatedArtifacts) {
+								if (c.relatedArtifacts) {
 									for (const ra of c.relatedArtifacts) {
 										const linked = lookupByRef(ra.url);
 										const isLinkedView =

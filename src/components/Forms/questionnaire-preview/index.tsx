@@ -151,6 +151,9 @@ export function QuestionnairePreview({
 	rendererSwitch = false,
 	showResponse = true,
 	onSubmit,
+	onResponseChange: onResponseChangeProp,
+	hideToolbar = false,
+	stacked = false,
 	toolbarClassName,
 }: {
 	questionnaire: Questionnaire;
@@ -160,6 +163,16 @@ export function QuestionnairePreview({
 	showResponse?: boolean;
 	/** Turns on the form's Save, which hands the response here. */
 	onSubmit?: (response: object) => void;
+	/** Every change of the produced response, for actions outside the form. */
+	onResponseChange?: (response: object) => void;
+	/** No toolbar with the width and reset, where the page lays the form out itself. */
+	hideToolbar?: boolean;
+	/**
+	 * No height to fill: the form takes its own height up to a limit and
+	 * scrolls past it, the response follows right below it, never scrolled
+	 * out of sight. For a page that grows with its content, as a notebook.
+	 */
+	stacked?: boolean;
 	/** In a dialog the toolbar leaves room for its close button. */
 	toolbarClassName?: string;
 }) {
@@ -193,8 +206,10 @@ export function QuestionnairePreview({
 		});
 	const currentResponse =
 		response?.key === questionnaireKey ? response.value : questionnaireResponse;
-	const onResponseChange = (value: object) =>
+	const onResponseChange = (value: object) => {
 		setResponse({ key: questionnaireKey, value });
+		onResponseChangeProp?.(value);
+	};
 
 	// The renderer keeps its answers; reset starts the form over.
 	const [session, setSession] = useState(() => generateId());
@@ -205,20 +220,22 @@ export function QuestionnairePreview({
 			aria-label="Questionnaire preview"
 			data-test-id="questionnaire-preview"
 		>
-			<PreviewToolbar
-				onReset={() => {
-					setSession(generateId());
-					setResponse(null);
-				}}
-				width={previewWidth}
-				onWidthChange={setPreviewWidth}
-				className={toolbarClassName}
-				actions={
-					rendererSwitch && (
-						<RendererSwitch value={renderer} onChange={setSelectedRenderer} />
-					)
-				}
-			/>
+			{!hideToolbar && (
+				<PreviewToolbar
+					onReset={() => {
+						setSession(generateId());
+						setResponse(null);
+					}}
+					width={previewWidth}
+					onWidthChange={setPreviewWidth}
+					className={toolbarClassName}
+					actions={
+						rendererSwitch && (
+							<RendererSwitch value={renderer} onChange={setSelectedRenderer} />
+						)
+					}
+				/>
+			)}
 			<div
 				className={`flex min-h-0 flex-1 flex-col overflow-auto bg-bg-primary`}
 			>
@@ -262,6 +279,32 @@ export function QuestionnairePreview({
 			</div>
 		</section>
 	);
+
+	if (stacked) {
+		return (
+			<div className="flex flex-col">
+				<div className="max-h-[600px] overflow-auto pb-4">{form}</div>
+				{isResponseCollapsed ? (
+					<ResponseHeader
+						collapsed
+						onToggleCollapse={() => setIsResponseCollapsed(false)}
+					/>
+				) : (
+					showResponse && (
+						<div className="flex flex-col border-t border-border-default">
+							<ResponseHeader
+								collapsed={false}
+								onToggleCollapse={() => setIsResponseCollapsed(true)}
+							/>
+							<div className="flex max-h-[400px] min-h-24 flex-col overflow-auto">
+								<ResponsePanel response={currentResponse} />
+							</div>
+						</div>
+					)
+				)}
+			</div>
+		);
+	}
 
 	if (!showResponse) return form;
 

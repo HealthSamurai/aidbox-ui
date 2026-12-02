@@ -40,6 +40,7 @@ import { type ChartConfig, ChartPanel } from "./notebook-chart/chart-panel";
 import { MeasureCellView } from "./notebook-measure/measure-cell";
 import { MeasureReportPanel } from "./notebook-measure/measure-report-panel";
 import { isMeasureReport } from "./notebook-measure/measure-types";
+import { QuestionnaireCellView } from "./notebook-questionnaire/questionnaire-cell";
 import { NotebookResourcePicker } from "./notebook-resource-picker";
 
 type SavedRestResult = {
@@ -1549,6 +1550,9 @@ export function CellView({ cell }: { cell: Cell }) {
 	}
 	if (type === "measure") {
 		return <MeasureCellView cell={cell} readOnly />;
+	}
+	if (type === "questionnaire") {
+		return <QuestionnaireCellView cell={cell} readOnly />;
 	}
 	if (type === "markdown") {
 		return (

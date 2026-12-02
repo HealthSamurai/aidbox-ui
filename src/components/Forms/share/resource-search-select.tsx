@@ -38,6 +38,8 @@ export type ResourceSearchSelectProps<T> = Pick<
 	getAncestors?: (item: T) => ResourceSearchAncestor[];
 	/** Use a compact, content-sized trigger within a sentence. */
 	inline?: boolean;
+	/** Extra classes for the trigger, merged over its own. */
+	triggerClassName?: string;
 	isLoading?: boolean;
 	items: T[];
 	onQueryChange?: (query: string) => void;
@@ -61,6 +63,7 @@ export function ResourceSearchSelect<T>({
 	getGroup,
 	getAncestors,
 	inline = false,
+	triggerClassName,
 	isLoading,
 	items,
 	onQueryChange,
@@ -111,6 +114,7 @@ export function ResourceSearchSelect<T>({
 					className={cn(
 						"h-9 w-full justify-between px-3 typo-body",
 						inline && "w-fit max-w-[min(24rem,100%)] gap-1.5 px-2",
+						triggerClassName,
 					)}
 				>
 					<span className="min-w-0 text-left">
