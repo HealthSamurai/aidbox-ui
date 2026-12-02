@@ -1,6 +1,6 @@
 {
 	"name": "@health-samurai/aidbox-ui",
-	"version": "1.2611.4",
+	"version": "1.2611.5",
 	"description": "Aidbox UI",
 	"files": [
 		"dist",
