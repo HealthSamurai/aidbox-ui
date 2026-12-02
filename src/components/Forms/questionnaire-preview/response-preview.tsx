@@ -27,7 +27,7 @@ function Notice({ children }: { children: string }) {
 }
 
 /** The Questionnaire a response answers, found by its canonical `url|version`. */
-function useAnsweredQuestionnaire(reference: string | undefined) {
+export function useAnsweredQuestionnaire(reference: string | undefined) {
 	const client = useAidboxClient();
 	const [url, version] = (reference ?? "").split("|");
 	return useQuery({

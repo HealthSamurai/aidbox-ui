@@ -220,11 +220,11 @@ importers:
         specifier: ^6.43.15
         version: 6.43.15
       '@formbox/hs-theme':
-        specifier: 0.5.0
-        version: 0.5.0(@types/react-dom@19.2.0(@types/react@19.2.0))(@types/react@19.2.0)(react-dom@19.2.4(react@19.2.4))(react-is@19.2.4)(react@19.2.4)(redux@5.0.1)
+        specifier: 0.5.2
+        version: 0.5.2(@types/react-dom@19.2.0(@types/react@19.2.0))(@types/react@19.2.0)(react-dom@19.2.4(react@19.2.4))(react-is@19.2.4)(react@19.2.4)(redux@5.0.1)
       '@formbox/renderer':
-        specifier: 0.4.1
-        version: 0.4.1(@lhncbc/ucum-lhc@7.1.10)(classnames@2.5.1)(fhirpath@4.11.0)(mobx-react-lite@4.1.1(mobx@6.16.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(mobx-utils@6.1.1(mobx@6.16.1))(mobx@6.16.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        specifier: 0.4.3
+        version: 0.4.3(@lhncbc/ucum-lhc@7.1.10)(classnames@2.5.1)(fhirpath@4.11.0)(mobx-react-lite@4.1.1(mobx@6.16.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(mobx-utils@6.1.1(mobx@6.16.1))(mobx@6.16.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@git-diff-view/file':
         specifier: ^0.1.8
         version: 0.1.8
@@ -385,8 +385,8 @@ importers:
         specifier: ^7.3.8
         version: 7.3.8(@types/node@25.5.0)(jiti@2.7.0)(lightningcss@1.31.1)(yaml@2.9.1)
       ws:
-        specifier: ^8.21.0
-        version: 8.21.0
+        specifier: ^8.23.1
+        version: 8.23.1
       zod:
         specifier: ^4.6.6
         version: 4.6.7
@@ -839,35 +839,35 @@ packages:
   '@floating-ui/utils@0.2.11':
     resolution: {integrity: sha512-RiB/yIh78pcIxl6lLMG0CgBXAZ2Y0eVHqMPYugu+9U0AeT6YBeiJpf7lbdJNIugFP5SIjwNRgo4DhR1Qxi26Gg==}
 
-  '@formbox/fhir@0.4.1':
-    resolution: {integrity: sha512-mfK6eB1Au0M5SK/r6/50lTA1iCs+cJ5KUxlOs/D67qcIlKRjbCZ3AmV0zwt6NUtVkZ+yYdYUJyO2Rg5bIhwaug==}
+  '@formbox/fhir@0.4.3':
+    resolution: {integrity: sha512-mHnmPmeqWS1DrcPtQl5yLvezH9ctPS2EQ0EOEuBxl73Krpr1e208g5vvPwkyuvgonPk510R0QAXA+0XR5xc0sQ==}
 
-  '@formbox/hs-theme@0.5.0':
-    resolution: {integrity: sha512-CtwrAi+e1klQQOTZnTECZWjyktY/sQryMa1flQp0Oz3xHGLHdFmPIghehXsQS3RX3pVJPCQVTe1Ow+g3Omd+GA==}
+  '@formbox/hs-theme@0.5.2':
+    resolution: {integrity: sha512-yE7SR/VLV8UX+Sv32u9Hx4e5yB0VSFKxQZA55UyjWEZCtptgGhxTu/9IK5Y2gkqgSxU+xrdhTlWrWE/JpcU7ow==}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
 
-  '@formbox/renderer@0.4.1':
-    resolution: {integrity: sha512-pGQ2nqhWhrtJcm0rjyU30EJyzZsxKOANjw036kqFYeyHE2CBpZm+7zUngjcjpjxPlwHTvsCMlfqErX67KRXXvA==}
+  '@formbox/renderer@0.4.3':
+    resolution: {integrity: sha512-69icR/bXk6bCGs+IHx0CBq5V9AZ1v9zY/uIbnE+Hpqb15NZP4i4+OgDH6Py+6GTgR9739yjCtOQjjQoUGWH7+Q==}
     peerDependencies:
       '@lhncbc/ucum-lhc': ^7.1.3
       classnames: ^2.5.1
-      fhirpath: ^4.6.0
+      fhirpath: ^4.11.0
       mobx: ^6.15.0
       mobx-react-lite: ^4.1.1
       mobx-utils: ^6.1.1
       react: '>=18'
       react-dom: '>=18'
 
-  '@formbox/strings@0.4.1':
-    resolution: {integrity: sha512-olAdvm3o2y4OkOE1NiN2m553I7Ku3jq8hBtpy8iEEM+IO8l+JoSjImEyQqDHLGXigJpmVdvJJ64UN6X2yszN1Q==}
+  '@formbox/strings@0.4.3':
+    resolution: {integrity: sha512-wGppGQeSHmtM+HnZg0biLjd52aAabQdZdcJBkvHEDhoCKbFveIoHZVcS4bOUIlrK2rzbapFIwb5D1h+FRKPWGg==}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
 
-  '@formbox/theme@0.4.1':
-    resolution: {integrity: sha512-D+4eLAdpNE7awB/WhLPJ287++YSeyCNeYjhUyuzJkCX2heBUao8n1b9gzfFdfZT+QkSK37BMKNS1iMXOOMUvgg==}
+  '@formbox/theme@0.4.3':
+    resolution: {integrity: sha512-R3MsUNKPX872QgxcLF0PfQdJpcksOwYbhvkE5eeyhUNBOxyOO8vNOi8wFM7BUR9EXSEZdbtY8AadylwecNrm7g==}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
@@ -3831,8 +3831,8 @@ packages:
     resolution: {integrity: sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==}
     engines: {node: '>=18'}
 
-  ws@8.21.0:
-    resolution: {integrity: sha512-Vsp28b7DRcimFQvrqu2Wek3z1iYxDCWqHYB8Qsnk/S4RfaCQzPGPyBNuVjJV3cd6UiKtUtp6sNM77gWvzcCH+g==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -4357,13 +4357,13 @@ snapshots:
 
   '@floating-ui/utils@0.2.11': {}
 
-  '@formbox/fhir@0.4.1':
+  '@formbox/fhir@0.4.3':
     dependencies:
       '@types/fhir': 0.0.41
 
-  '@formbox/hs-theme@0.5.0(@types/react-dom@19.2.0(@types/react@19.2.0))(@types/react@19.2.0)(react-dom@19.2.4(react@19.2.4))(react-is@19.2.4)(react@19.2.4)(redux@5.0.1)':
+  '@formbox/hs-theme@0.5.2(@types/react-dom@19.2.0(@types/react@19.2.0))(@types/react@19.2.0)(react-dom@19.2.4(react@19.2.4))(react-is@19.2.4)(react@19.2.4)(redux@5.0.1)':
     dependencies:
-      '@formbox/theme': 0.4.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@formbox/theme': 0.4.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@health-samurai/react-components': 1.0.0(@types/react-dom@19.2.0(@types/react@19.2.0))(@types/react@19.2.0)(react-is@19.2.4)(redux@5.0.1)
       perfect-freehand: 1.2.3
       react: 19.2.4
@@ -4374,11 +4374,11 @@ snapshots:
       - react-is
       - redux
 
-  '@formbox/renderer@0.4.1(@lhncbc/ucum-lhc@7.1.10)(classnames@2.5.1)(fhirpath@4.11.0)(mobx-react-lite@4.1.1(mobx@6.16.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(mobx-utils@6.1.1(mobx@6.16.1))(mobx@6.16.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+  '@formbox/renderer@0.4.3(@lhncbc/ucum-lhc@7.1.10)(classnames@2.5.1)(fhirpath@4.11.0)(mobx-react-lite@4.1.1(mobx@6.16.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(mobx-utils@6.1.1(mobx@6.16.1))(mobx@6.16.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
     dependencies:
-      '@formbox/fhir': 0.4.1
-      '@formbox/strings': 0.4.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
-      '@formbox/theme': 0.4.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@formbox/fhir': 0.4.3
+      '@formbox/strings': 0.4.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@formbox/theme': 0.4.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@lhncbc/ucum-lhc': 7.1.10
       classnames: 2.5.1
       fhirpath: 4.11.0
@@ -4390,13 +4390,13 @@ snapshots:
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
 
-  '@formbox/strings@0.4.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+  '@formbox/strings@0.4.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
     dependencies:
-      '@formbox/theme': 0.4.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@formbox/theme': 0.4.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
 
-  '@formbox/theme@0.4.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+  '@formbox/theme@0.4.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
     dependencies:
       perfect-freehand: 1.2.3
       react: 19.2.4
@@ -7797,7 +7797,7 @@ snapshots:
       string-width: 7.2.0
       strip-ansi: 7.2.0
 
-  ws@8.21.0: {}
+  ws@8.23.1: {}
 
   xml-naming@0.3.0: {}
 

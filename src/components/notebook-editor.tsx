@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { useAidboxClient } from "../AidboxClient";
 import { ConfirmDialog } from "./confirm-dialog";
 import { MeasureCellView } from "./notebook-measure/measure-cell";
+import { QuestionnaireCellView } from "./notebook-questionnaire/questionnaire-cell";
 import {
 	type Cell,
 	CellView,
@@ -32,7 +33,8 @@ export type CellType =
 	| "view-definition"
 	| "sql-query"
 	| "sql-view"
-	| "measure";
+	| "measure"
+	| "questionnaire";
 
 export type EditableCell = {
 	id: string;
@@ -59,6 +61,7 @@ const CELL_TYPES: { value: CellType; label: string }[] = [
 	{ value: "sql-query", label: "SQLQuery" },
 	{ value: "sql-view", label: "SQLView" },
 	{ value: "measure", label: "Measure" },
+	{ value: "questionnaire", label: "Questionnaire" },
 ];
 
 const DEFAULT_CELL_VALUE: Record<CellType, string> = {
@@ -70,6 +73,7 @@ const DEFAULT_CELL_VALUE: Record<CellType, string> = {
 	"sql-query": "",
 	"sql-view": "",
 	measure: "",
+	questionnaire: "",
 };
 
 function genCellId(): string {
@@ -192,6 +196,12 @@ function CellWrapper({
 			/>
 		) : cell.type === "measure" ? (
 			<MeasureCellView
+				cell={cellLike}
+				onValueChange={handleValue}
+				onResultChange={handleResult}
+			/>
+		) : cell.type === "questionnaire" ? (
+			<QuestionnaireCellView
 				cell={cellLike}
 				onValueChange={handleValue}
 				onResultChange={handleResult}
