@@ -16,6 +16,7 @@ import { Route as AuditEventsRouteImport } from './routes/audit-events'
 import { Route as DatabaseRouteImport } from './routes/database'
 import { Route as DbConsoleRouteImport } from './routes/db-console'
 import { Route as FormsRouteImport } from './routes/forms'
+import { Route as GraphqlRouteImport } from './routes/graphql'
 import { Route as IgRouteImport } from './routes/ig'
 import { Route as NotebooksRouteImport } from './routes/notebooks'
 import { Route as ResourceRouteImport } from './routes/resource'
@@ -91,6 +92,11 @@ const DbConsoleRoute = DbConsoleRouteImport.update({
 const FormsRoute = FormsRouteImport.update({
   id: '/forms',
   path: '/forms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GraphqlRoute = GraphqlRouteImport.update({
+  id: '/graphql',
+  path: '/graphql',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IgRoute = IgRouteImport.update({
@@ -313,6 +319,7 @@ export interface FileRoutesByFullPath {
   '/database': typeof DatabaseRouteWithChildren
   '/db-console': typeof DbConsoleRoute
   '/forms': typeof FormsRouteWithChildren
+  '/graphql': typeof GraphqlRoute
   '/ig': typeof IgRouteWithChildren
   '/notebooks': typeof NotebooksRouteWithChildren
   '/resource': typeof ResourceRouteWithChildren
@@ -359,6 +366,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/audit-events': typeof AuditEventsRoute
   '/db-console': typeof DbConsoleRoute
+  '/graphql': typeof GraphqlRoute
   '/rest': typeof RestRoute
   '/settings': typeof SettingsRoute
   '/analytics/sqlview': typeof AnalyticsSqlviewRouteWithChildren
@@ -403,6 +411,7 @@ export interface FileRoutesById {
   '/database': typeof DatabaseRouteWithChildren
   '/db-console': typeof DbConsoleRoute
   '/forms': typeof FormsRouteWithChildren
+  '/graphql': typeof GraphqlRoute
   '/ig': typeof IgRouteWithChildren
   '/notebooks': typeof NotebooksRouteWithChildren
   '/resource': typeof ResourceRouteWithChildren
@@ -455,6 +464,7 @@ export interface FileRouteTypes {
     | '/database'
     | '/db-console'
     | '/forms'
+    | '/graphql'
     | '/ig'
     | '/notebooks'
     | '/resource'
@@ -501,6 +511,7 @@ export interface FileRouteTypes {
     | '/'
     | '/audit-events'
     | '/db-console'
+    | '/graphql'
     | '/rest'
     | '/settings'
     | '/analytics/sqlview'
@@ -544,6 +555,7 @@ export interface FileRouteTypes {
     | '/database'
     | '/db-console'
     | '/forms'
+    | '/graphql'
     | '/ig'
     | '/notebooks'
     | '/resource'
@@ -595,6 +607,7 @@ export interface RootRouteChildren {
   DatabaseRoute: typeof DatabaseRouteWithChildren
   DbConsoleRoute: typeof DbConsoleRoute
   FormsRoute: typeof FormsRouteWithChildren
+  GraphqlRoute: typeof GraphqlRoute
   IgRoute: typeof IgRouteWithChildren
   NotebooksRoute: typeof NotebooksRouteWithChildren
   ResourceRoute: typeof ResourceRouteWithChildren
@@ -651,6 +664,13 @@ declare module '@tanstack/react-router' {
       path: '/forms'
       fullPath: '/forms'
       preLoaderRoute: typeof FormsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/graphql': {
+      id: '/graphql'
+      path: '/graphql'
+      fullPath: '/graphql'
+      preLoaderRoute: typeof GraphqlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ig': {
@@ -1147,6 +1167,7 @@ const rootRouteChildren: RootRouteChildren = {
   DatabaseRoute: DatabaseRouteWithChildren,
   DbConsoleRoute: DbConsoleRoute,
   FormsRoute: FormsRouteWithChildren,
+  GraphqlRoute: GraphqlRoute,
   IgRoute: IgRouteWithChildren,
   NotebooksRoute: NotebooksRouteWithChildren,
   ResourceRoute: ResourceRouteWithChildren,

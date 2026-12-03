@@ -17,6 +17,7 @@ All routes are served under base path `/u` (configured in `src/index.tsx`).
 | `__root.tsx` | - | Root layout, wraps all routes with `<Layout>` + devtools |
 | `index.tsx` | `/` | Home page (empty placeholder) |
 | `rest.tsx` | `/rest` | REST Console - full HTTP client with tabs, collections, history |
+| `graphql.tsx` | `/graphql` | GraphQL (page in `components/graphql/`) |
 | `resource.tsx` | `/resource` | Parent layout for all resource routes (just renders `<Outlet />`) |
 | `resource.index.tsx` | `/resource` | Resource type index |
 | `resource.$resourceType.tsx` | `/resource/:type` | Parent for dynamic resource type |
