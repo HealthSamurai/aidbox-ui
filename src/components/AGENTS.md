@@ -14,10 +14,12 @@ Feature-level components organized by domain. Each subdirectory is a self-contai
 | `SDCConfig/` | SDCConfig Builder | Form editor for SDCConfig in ResourceEditor |
 | `SDCVoiceAgent/` | Voice agent Builder | Editor and test console for SDCVoiceAgent in ResourceEditor |
 | `rest/` | REST Console helpers | Tab management, header/param editors, collections for REST Console |
+| `api-reference/` | API reference | Documentation of Aidbox's operations: list at `/api`, operation pages at `/api/:operationId` |
 
 ## Shared Component
 
 - `Split.tsx` - Resizable panel split button component (horizontal/vertical toggle)
+- `tag-search.tsx` - `TagSearchBar` (search box with `#tag` chips), `TagBadge`, `takeTypedTags()`; used by FHIR packages and the API reference. Tag matching helpers live in `src/utils/tag-search.ts`
 
 ## Conventions
 

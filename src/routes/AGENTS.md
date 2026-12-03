@@ -17,6 +17,9 @@ All routes are served under base path `/u` (configured in `src/index.tsx`).
 | `__root.tsx` | - | Root layout, wraps all routes with `<Layout>` + devtools |
 | `index.tsx` | `/` | Home page (empty placeholder) |
 | `rest.tsx` | `/rest` | REST Console - full HTTP client with tabs, collections, history |
+| `api.tsx` | `/api` | API reference layout: breadcrumb, renders `<Outlet />` (`src/components/api-reference/`) |
+| `api.index.tsx` | `/api` | API reference list - operations of the routing table; search params `q`, `tags` |
+| `api.$operationId.tsx` | `/api/:operationId` | One operation's documentation, by the id of any of its routes |
 | `resource.tsx` | `/resource` | Parent layout for all resource routes (just renders `<Outlet />`) |
 | `resource.index.tsx` | `/resource` | Resource type index |
 | `resource.$resourceType.tsx` | `/resource/:type` | Parent for dynamic resource type |

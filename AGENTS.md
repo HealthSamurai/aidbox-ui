@@ -62,3 +62,4 @@ src/
 | Resource Editor | `/resource/{type}/edit/{id}` | Edit FHIR resources (JSON/YAML) with version history |
 | ViewDefinition Builder | `/resource/ViewDefinition/...` | Create/edit SQL-on-FHIR ViewDefinitions with form editor, code editor, SQL preview |
 | REST Console | `/rest` | Interactive HTTP client for Aidbox REST API with tabs, history, collections |
+| API reference | `/api`, `/api/{operationId}` | Documentation of the operations Aidbox serves, built from its routing table (`GET /$routes`) and FHIR OperationDefinitions; requests open in the REST Console |
