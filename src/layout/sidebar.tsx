@@ -30,6 +30,7 @@ import { useBoxInfo } from "../components/settings/api";
 import { UI_BASE_PATH } from "../shared/const";
 import type { SidebarMode } from "../shared/types";
 import { DatabaseIcon } from "./database-icon";
+import { GraphqlIcon } from "./graphql-icon";
 
 const mainMenuItems: {
 	link: React.JSX.Element;
@@ -64,6 +65,16 @@ const mainMenuItems: {
 			<Link to="/db-console" search={{ query: undefined }}>
 				<Database />
 				SQL console
+			</Link>
+		),
+	},
+	{
+		url: "/graphql",
+		title: "GraphQL",
+		link: (
+			<Link to="/graphql">
+				<GraphqlIcon />
+				GraphQL
 			</Link>
 		),
 	},

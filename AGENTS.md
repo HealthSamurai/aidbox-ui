@@ -45,7 +45,7 @@ src/
   index.tsx            # Entry point: React root, providers (QueryClient, AidboxClient, Router)
   AidboxClient.tsx     # Aidbox REST client context/provider
   routes/              # TanStack Router file-based routes
-  components/          # Feature components (ResourceBrowser, ResourceEditor, ViewDefinition, rest)
+  components/          # Feature components (ResourceBrowser, ResourceEditor, ViewDefinition, rest, graphql)
   layout/              # App shell (Layout, Navbar, Sidebar)
   hooks/               # Custom React hooks (useLocalStorage, useDebounce, useWindowEvent)
   api/                 # Auth utilities (useUserInfo, useLogout, useUIHistory)
@@ -62,3 +62,4 @@ src/
 | Resource Editor | `/resource/{type}/edit/{id}` | Edit FHIR resources (JSON/YAML) with version history |
 | ViewDefinition Builder | `/resource/ViewDefinition/...` | Create/edit SQL-on-FHIR ViewDefinitions with form editor, code editor, SQL preview |
 | REST Console | `/rest` | Interactive HTTP client for Aidbox REST API with tabs, history, collections |
+| GraphQL | `/graphql` | Queries to Aidbox's `/$graphql` in tabs, with schema-aware completion, validation, schema docs, local history |
