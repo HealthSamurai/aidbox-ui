@@ -15,7 +15,7 @@ import {
 	toast,
 } from "@health-samurai/react-components";
 import { updateSchema } from "cm6-graphql";
-import { PlayIcon, RefreshCw, Square } from "lucide-react";
+import { Merge, PlayIcon, RefreshCw, Square } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ImperativePanelHandle } from "react-resizable-panels";
 import { useAidboxClient } from "../../AidboxClient";
@@ -56,6 +56,7 @@ import {
 	GraphqlLeftMenuToggle,
 	type GraphqlMenuTab,
 } from "./left-menu";
+import { mergeFragments } from "./merge-fragments";
 import { graphqlErrors, postGraphql, requestHeaders } from "./request";
 import { ResponsePane, type ResponseState } from "./response-pane";
 import { describeSchemaItem, searchSchema, useGraphqlSchema } from "./schema";
@@ -317,6 +318,19 @@ export function GraphqlConsolePage() {
 		}
 	};
 
+	const mergeQueryFragments = () => {
+		const text = currentQuery();
+		if (!text.trim()) return;
+		try {
+			const merged = mergeFragments(text, schema);
+			if (merged !== null) replaceDocument(queryView, merged);
+		} catch (error) {
+			toast.error("Can't merge fragments", {
+				description: error instanceof Error ? error.message : String(error),
+			});
+		}
+	};
+
 	const openMenu = (tab: GraphqlMenuTab) => {
 		setMenuTab(tab);
 		setMenuOpen(true);
@@ -513,6 +527,8 @@ export function GraphqlConsolePage() {
 
 	const runShortcut = IS_MAC ? "⌘+Enter" : "Ctrl+Enter";
 	const hasQuery = !!selectedTab.query.trim();
+	// Without fragment definitions there is nothing to merge.
+	const hasFragments = /\bfragment\s+[_A-Za-z]/.test(selectedTab.query);
 
 	return (
 		<ResizablePanelGroup
@@ -650,7 +666,25 @@ export function GraphqlConsolePage() {
 											<TooltipContent>Refetch schema</TooltipContent>
 										</Tooltip>
 										{requestTab === "query" && (
-											<CodeEditorFormatButton onFormat={prettify} />
+											<>
+												<Tooltip>
+													<TooltipTrigger asChild>
+														<Button
+															variant="ghost"
+															size="small"
+															onClick={mergeQueryFragments}
+															disabled={!hasFragments}
+															aria-label="Merge fragments into query"
+														>
+															<Merge className="w-4 h-4" />
+														</Button>
+													</TooltipTrigger>
+													<TooltipContent>
+														Merge fragments into query
+													</TooltipContent>
+												</Tooltip>
+												<CodeEditorFormatButton onFormat={prettify} />
+											</>
 										)}
 										<FullscreenToggle
 											maximized={maximized === "request"}

@@ -389,10 +389,14 @@ export function operationToRun(
 }
 
 /**
- * Format a GraphQL document. Throws when the document doesn't parse, or has
- * comments: the printer drops them.
+ * Parse a document to rewrite with the printer. Throws when the document
+ * doesn't parse, or has comments: the printer drops them. `action` names the
+ * rewrite in the message.
  */
-export function prettifyQuery(query: string): string {
+export function parseWithoutComments(
+	query: string,
+	action: string,
+): DocumentNode {
 	const document = parse(query);
 	for (
 		let token: Token | null | undefined = document.loc?.startToken;
@@ -400,8 +404,13 @@ export function prettifyQuery(query: string): string {
 		token = token.next
 	) {
 		if (token.kind === TokenKind.COMMENT) {
-			throw new Error("Formatting would remove the comments in the query");
+			throw new Error(`${action} would remove the comments in the query`);
 		}
 	}
-	return print(document);
+	return document;
+}
+
+/** Format a GraphQL document; throws as `parseWithoutComments` does. */
+export function prettifyQuery(query: string): string {
+	return print(parseWithoutComments(query, "Formatting"));
 }
