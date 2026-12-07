@@ -547,6 +547,7 @@ export function GraphqlConsolePage() {
 				onExpand={() => setMenuOpen(true)}
 			>
 				<GraphqlLeftMenu
+					open={menuOpen}
 					tab={menuTab}
 					onTabChange={setMenuTab}
 					schema={schema}
@@ -557,7 +558,6 @@ export function GraphqlConsolePage() {
 					onDocsStackChange={setDocsStack}
 					history={history.entries}
 					onHistorySelect={(entry) => openQuery(entry.query, entry.variables)}
-					onHistoryRemove={history.remove}
 				/>
 			</ResizablePanel>
 			{menuOpen && <ResizableHandle />}

@@ -1,5 +1,7 @@
+import { Prec } from "@codemirror/state";
 import {
 	Button,
+	CodeEditor,
 	Skeleton,
 	Tabs,
 	TabsContent,
@@ -9,16 +11,37 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@health-samurai/react-components";
+import { graphqlLanguage } from "cm6-graphql";
 import type { GraphQLSchema } from "graphql";
-import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useListArrowNav } from "../db-console/use-list-arrow-nav";
 import { DocsExplorer } from "./docs-explorer";
-import type { DocsTarget } from "./editor";
+import { type DocsTarget, prettifyQuery } from "./editor";
 import type { GraphqlHistoryEntry } from "./history";
 
 export type GraphqlMenuTab = "docs" | "history";
 
 const PREVIEW_CHARS = 100;
+const PREVIEW_FORMAT_MAX_CHARS = 20000;
+
+// The kit has no GraphQL mode: as in the query editor, GraphQL goes over sql.
+const PREVIEW_EXTENSIONS = [Prec.highest(graphqlLanguage)];
+
+// The SQL console's history labels: "7 Dec" over the entries, "14:06" on each.
+// The month comes from en-US: en-GB shortens September to "Sept".
+const MONTH_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short" });
+const TIME_FORMAT = new Intl.DateTimeFormat("en-GB", {
+	hour: "2-digit",
+	minute: "2-digit",
+});
+
+function formatDay(date: Date) {
+	return `${date.getDate()} ${MONTH_FORMAT.format(date)}`;
+}
+
+const historyItem =
+	"flex items-center gap-2 py-1.5 px-2 rounded cursor-pointer hover:bg-bg-secondary data-[active]:bg-bg-secondary";
 
 function preview(query: string) {
 	return query
@@ -28,24 +51,75 @@ function preview(query: string) {
 		.slice(0, PREVIEW_CHARS);
 }
 
-function formatTime(timestamp: string) {
-	const date = new Date(timestamp);
-	const sameDay = date.toDateString() === new Date().toDateString();
-	return sameDay
-		? date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-		: date.toLocaleDateString([], { day: "numeric", month: "short" });
+/** The entries by day, newest first, as the SQL console groups its history. */
+function groupByDay(entries: GraphqlHistoryEntry[]) {
+	const days = new Map<string, GraphqlHistoryEntry[]>();
+	for (const entry of entries) {
+		const day = formatDay(new Date(entry.timestamp));
+		const list = days.get(day);
+		if (list) list.push(entry);
+		else days.set(day, [entry]);
+	}
+	return [...days];
 }
 
+/** The hover preview: the formatted query, as the SQL console shows its commands. */
+function HistoryPreview({ entry }: { entry: GraphqlHistoryEntry }) {
+	const query = useMemo(() => {
+		if (entry.query.length > PREVIEW_FORMAT_MAX_CHARS) {
+			return entry.query.slice(0, PREVIEW_FORMAT_MAX_CHARS);
+		}
+		try {
+			return prettifyQuery(entry.query);
+		} catch {
+			return entry.query;
+		}
+	}, [entry.query]);
+	return (
+		<>
+			<CodeEditor
+				readOnly
+				currentValue={query}
+				mode="sql"
+				additionalExtensions={PREVIEW_EXTENSIONS}
+				foldGutter={false}
+				lineNumbers={false}
+			/>
+			{entry.variables && (
+				<pre className="typo-code whitespace-pre-wrap mt-1 pt-2 border-t text-text-secondary">
+					{entry.variables}
+				</pre>
+			)}
+		</>
+	);
+}
+
+/**
+ * The history list of the SQL console: a search that arrow keys leave for the
+ * list, entries by day with their time, the query in a hover preview.
+ */
 function HistoryList({
 	entries,
 	onSelect,
-	onRemove,
+	isActive,
 }: {
 	entries: GraphqlHistoryEntry[];
 	onSelect: (entry: GraphqlHistoryEntry) => void;
-	onRemove: (id: string) => void;
+	isActive: boolean;
 }) {
 	const [search, setSearch] = useState("");
+	const inputRef = useRef<HTMLInputElement>(null);
+	const listRef = useRef<HTMLDivElement>(null);
+	const handleKeyDown = useListArrowNav(
+		listRef,
+		"button[data-history-item]",
+		search,
+	);
+
+	useEffect(() => {
+		if (isActive) requestAnimationFrame(() => inputRef.current?.focus());
+	}, [isActive]);
+
 	const filtered = useMemo(() => {
 		const query = search.trim().toLowerCase();
 		if (!query) return entries;
@@ -55,6 +129,7 @@ function HistoryList({
 				entry.variables.toLowerCase().includes(query),
 		);
 	}, [entries, search]);
+	const days = useMemo(() => groupByDay(filtered), [filtered]);
 
 	if (entries.length === 0) {
 		return (
@@ -70,63 +145,53 @@ function HistoryList({
 		<div className="h-full flex flex-col overflow-hidden">
 			<div className="flex-none h-10 border-b px-3 flex items-center">
 				<input
+					ref={inputRef}
 					value={search}
 					onChange={(event) => setSearch(event.target.value)}
+					onKeyDown={handleKeyDown}
 					placeholder="Search history..."
 					aria-label="Search history"
 					className="w-full bg-transparent outline-none typo-body text-text-primary placeholder:text-text-tertiary"
 				/>
 			</div>
-			<div className="flex-1 min-h-0 overflow-auto py-1 pl-1 pr-3">
+			<div ref={listRef} className="flex-1 min-h-0 overflow-auto pt-1">
 				{filtered.length === 0 && (
 					<div className="p-4 text-center typo-body-xs text-text-tertiary">
 						No history found.
 					</div>
 				)}
-				{filtered.map((entry) => (
-					<div
-						key={entry.id}
-						className="group flex items-center rounded hover:bg-bg-secondary"
-					>
-						<Tooltip delayDuration={300}>
-							<TooltipTrigger asChild>
-								<button
-									type="button"
-									onClick={() => onSelect(entry)}
-									className="flex flex-1 min-w-0 items-center gap-2 py-1.5 pl-2 cursor-pointer"
+				{days.map(([day, items]) => (
+					<div key={day} className="pl-1 pr-3">
+						<div className="pl-2 pt-3 pb-2 typo-label-xs text-text-tertiary uppercase">
+							{day}
+						</div>
+						{items.map((entry) => (
+							<Tooltip key={entry.id} delayDuration={50}>
+								<TooltipTrigger asChild>
+									<button
+										type="button"
+										data-history-item
+										onClick={() => onSelect(entry)}
+										className={`${historyItem} w-full`}
+									>
+										<span className="typo-code text-text-body truncate">
+											{preview(entry.query)}
+										</span>
+										<span className="typo-code text-xs! text-text-tertiary shrink-0 ml-auto">
+											{TIME_FORMAT.format(new Date(entry.timestamp))}
+										</span>
+									</button>
+								</TooltipTrigger>
+								<TooltipContent
+									side="right"
+									align="start"
+									sideOffset={20}
+									className="max-w-none px-2 pt-1 pb-2 rounded text-text-primary bg-bg-primary border border-border-secondary"
 								>
-									<span className="typo-code text-text-body truncate">
-										{preview(entry.query)}
-									</span>
-									<span className="typo-code text-xs! text-text-tertiary shrink-0 ml-auto">
-										{formatTime(entry.timestamp)}
-									</span>
-								</button>
-							</TooltipTrigger>
-							<TooltipContent
-								side="right"
-								align="start"
-								sideOffset={20}
-								className="max-w-xl max-h-96 overflow-hidden px-3 py-2 rounded text-text-primary bg-bg-primary border border-border-secondary"
-							>
-								<pre className="typo-code whitespace-pre-wrap">
-									{entry.query}
-								</pre>
-								{entry.variables && (
-									<pre className="typo-code whitespace-pre-wrap mt-2 pt-2 border-t text-text-secondary">
-										{entry.variables}
-									</pre>
-								)}
-							</TooltipContent>
-						</Tooltip>
-						<button
-							type="button"
-							onClick={() => onRemove(entry.id)}
-							aria-label="Remove from history"
-							className="invisible group-hover:visible px-1.5 text-text-tertiary hover:text-text-primary cursor-pointer"
-						>
-							<X className="size-3.5" />
-						</button>
+									<HistoryPreview entry={entry} />
+								</TooltipContent>
+							</Tooltip>
+						))}
 					</div>
 				))}
 			</div>
@@ -192,6 +257,7 @@ function DocsPlaceholder({
 }
 
 export function GraphqlLeftMenu({
+	open,
 	tab,
 	onTabChange,
 	schema,
@@ -202,8 +268,8 @@ export function GraphqlLeftMenu({
 	onDocsStackChange,
 	history,
 	onHistorySelect,
-	onHistoryRemove,
 }: {
+	open: boolean;
 	tab: GraphqlMenuTab;
 	onTabChange: (tab: GraphqlMenuTab) => void;
 	schema: GraphQLSchema | undefined;
@@ -214,8 +280,13 @@ export function GraphqlLeftMenu({
 	onDocsStackChange: (stack: DocsTarget[]) => void;
 	history: GraphqlHistoryEntry[];
 	onHistorySelect: (entry: GraphqlHistoryEntry) => void;
-	onHistoryRemove: (id: string) => void;
 }) {
+	// The history search takes focus when the history is shown, as in the SQL
+	// console, but not when the page opens on it: the query editor has the
+	// focus then. A state, not a ref in the list: the tabs unmount the list.
+	const historyShown = open && tab === "history";
+	const [shownOnLoad, setShownOnLoad] = useState(historyShown);
+	if (shownOnLoad && !historyShown) setShownOnLoad(false);
 	return (
 		<Tabs
 			value={tab}
@@ -247,7 +318,7 @@ export function GraphqlLeftMenu({
 				<HistoryList
 					entries={history}
 					onSelect={onHistorySelect}
-					onRemove={onHistoryRemove}
+					isActive={historyShown && !shownOnLoad}
 				/>
 			</TabsContent>
 		</Tabs>

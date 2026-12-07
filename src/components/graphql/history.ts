@@ -49,11 +49,5 @@ export function useGraphqlHistory() {
 		[setEntries],
 	);
 
-	const remove = useCallback(
-		(id: string) =>
-			setEntries((previous) => previous.filter((item) => item.id !== id)),
-		[setEntries],
-	);
-
-	return { entries, add, remove };
+	return { entries, add };
 }
