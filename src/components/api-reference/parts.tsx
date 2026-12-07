@@ -76,6 +76,9 @@ export function PathText({
  */
 export const TEXT_INSET = "px-[calc(1rem+1px)]";
 
+/** `TEXT_INSET` on the left only: buttons at the right end line up with a card's edge. */
+export const TEXT_INSET_LEFT = "pl-[calc(1rem+1px)]";
+
 /** A part of the operation page: a heading and content, inset as text. */
 export function Section({
 	title,
@@ -89,6 +92,18 @@ export function Section({
 			<h2 className="typo-label text-text-primary">{title}</h2>
 			{children}
 		</section>
+	);
+}
+
+/**
+ * A code in running text: a resource type, a canonical URL. Long URLs break
+ * anywhere to fit.
+ */
+export function Mono({ children }: { children: ReactNode }) {
+	return (
+		<span className="break-all font-(family-name:--font-family-mono)">
+			{children}
+		</span>
 	);
 }
 

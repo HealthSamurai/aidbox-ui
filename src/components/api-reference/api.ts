@@ -12,13 +12,12 @@ import {
 
 /**
  * The operations of Aidbox's routing table. It shares the REST console's
- * `$routes` query, which is loaded once per session; `refetch` reloads it,
- * e.g. after an App registers operations.
+ * `$routes` query, which is loaded once per session; `refetch` retries it
+ * after an error.
  */
 export function useApiReference(): {
 	reference: ApiReference | undefined;
 	isLoading: boolean;
-	isFetching: boolean;
 	error: Error | null;
 	refetch: () => void;
 } {
@@ -31,7 +30,6 @@ export function useApiReference(): {
 	return {
 		reference,
 		isLoading: routes.isLoading,
-		isFetching: routes.isFetching,
 		error: routes.error,
 		refetch: () => {
 			void routes.refetch();
@@ -53,6 +51,16 @@ export interface OperationDefinitionSummary {
 	affectsState?: boolean;
 }
 
+export interface Extension {
+	url: string;
+	valueCode?: string;
+	valueInteger?: number;
+	valueUri?: string;
+	valueCanonical?: string;
+}
+
+export type OperationLevel = "system" | "type" | "instance";
+
 export interface OperationParameter {
 	name: string;
 	use: "in" | "out";
@@ -60,16 +68,39 @@ export interface OperationParameter {
 	max: string;
 	documentation?: string;
 	type?: string;
+	/** R5: the types an abstract `type` such as Element stands for. */
+	allowedType?: string[];
+	/** R5: the levels the parameter applies at; all of them when absent. */
+	scope?: OperationLevel[];
 	searchType?: string;
 	targetProfile?: string[];
 	binding?: { strength?: string; valueSet?: string };
 	part?: OperationParameter[];
+	extension?: Extension[];
 }
 
 export interface OperationDefinition extends OperationDefinitionSummary {
 	description?: string;
+	purpose?: string;
 	comment?: string;
 	parameter?: OperationParameter[];
+	overload?: { parameterName?: string[]; comment?: string }[];
+}
+
+/** The values of an extension, e.g. the allowed types of a parameter. */
+export function extensionValues(
+	element: { extension?: Extension[] },
+	url: string,
+): (string | number)[] {
+	return (element.extension ?? []).flatMap((extension) => {
+		if (extension.url !== url) return [];
+		const value =
+			extension.valueCode ??
+			extension.valueInteger ??
+			extension.valueUri ??
+			extension.valueCanonical;
+		return value === undefined ? [] : [value];
+	});
 }
 
 function toSummary(resource: unknown): OperationDefinitionSummary | undefined {

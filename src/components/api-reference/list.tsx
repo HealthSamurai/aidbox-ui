@@ -1,14 +1,5 @@
-import {
-	Button,
-	cn,
-	IconButton,
-	Skeleton,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@health-samurai/react-components";
+import { Button, cn, Skeleton } from "@health-samurai/react-components";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { RefreshCw } from "lucide-react";
 import * as React from "react";
 import { getAidboxBaseURL } from "../../utils";
 import { tagSlug } from "../../utils/tag-search";
@@ -24,6 +15,7 @@ import {
 	type ApiVariant,
 	type SearchResult,
 	searchOperations,
+	tagsOf,
 } from "./model";
 import { MethodLabel, PathText } from "./parts";
 
@@ -108,7 +100,7 @@ function OperationRow({
 					</p>
 				) : null}
 				<div className="mt-2 flex flex-wrap gap-x-2 gap-y-0.5">
-					{operation.tags.map((tag) => (
+					{tagsOf(operation, variant).map((tag) => (
 						<TagBadge key={tag} text={tag} onClick={() => onTagClick(tag)} />
 					))}
 				</div>
@@ -231,8 +223,7 @@ export function ApiReferenceList() {
 		setText("");
 	};
 
-	const { reference, isLoading, isFetching, error, refetch } =
-		useApiReference();
+	const { reference, isLoading, error, refetch } = useApiReference();
 	const definitions = useOperationDefinitions();
 	const fhirTitleOf = fhirTitleResolver(definitions.data ?? []);
 	const result = reference
@@ -370,7 +361,7 @@ export function ApiReferenceList() {
 	return (
 		<div className="h-full overflow-y-auto pb-24">
 			<div className="sticky top-0 z-10 bg-bg-primary py-4 shadow-[0_10px_10px_0_var(--color-bg-primary)]">
-				<div className="mx-auto max-w-[990px] px-8 flex items-start gap-2">
+				<div className="mx-auto max-w-[990px] px-8 flex items-start">
 					<TagSearchBar
 						chips={chips}
 						textPart={inputText}
@@ -383,21 +374,6 @@ export function ApiReferenceList() {
 						onClear={clear}
 						onInputKeyDown={onKeyDown}
 					/>
-					<div className="flex h-9 items-center">
-						<Tooltip>
-							<TooltipTrigger asChild>
-								<IconButton
-									variant="ghost"
-									aria-label="Reload the routing table"
-									onClick={refetch}
-									icon={
-										<RefreshCw className={cn(isFetching && "animate-spin")} />
-									}
-								/>
-							</TooltipTrigger>
-							<TooltipContent>Reload the routing table</TooltipContent>
-						</Tooltip>
-					</div>
 				</div>
 			</div>
 			<div className="mx-auto max-w-[990px] px-8">{content}</div>

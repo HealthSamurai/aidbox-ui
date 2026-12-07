@@ -1,8 +1,10 @@
 import {
+	AIDBOX_DOCS,
 	type ApiSection,
 	INTERACTIONS,
 	SECTIONS,
 	sectionIdFor,
+	UNTAGGED_MODULES,
 } from "./catalog";
 
 const HTTP_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
@@ -33,6 +35,8 @@ export interface ApiRoute {
 	/** The handler. */
 	action?: string;
 	description?: string;
+	/** The page or section of the Aidbox documentation about the route's operation. */
+	docsUrl?: string;
 	/** Served without authorization. */
 	isPublic: boolean;
 	/** Defined in Aidbox's code rather than by an Operation resource or an App. */
@@ -96,6 +100,11 @@ export interface ApiOperation {
 	summary?: string;
 	/** The interaction in the FHIR specification. */
 	specUrl?: string;
+	/**
+	 * Its page in the Aidbox documentation: the `docsUrl` of a route, FHIR
+	 * first, else the interaction's page in the catalog, else the section's.
+	 */
+	docsUrl?: string;
 	fhirOperation?: FhirOperationRef;
 	isPublic: boolean;
 	/** Filter tags: the section id and `public`. */
@@ -144,6 +153,24 @@ function stringField(
 		: undefined;
 }
 
+/**
+ * A field holding a web page's URL. An Operation resource or an App defines
+ * its own routes, so other schemes, `javascript:` among them, are dropped.
+ */
+function webUrlField(
+	node: Record<string, unknown>,
+	key: string,
+): string | undefined {
+	const value = stringField(node, key);
+	if (!value) return undefined;
+	try {
+		const { protocol } = new URL(value);
+		return protocol === "https:" || protocol === "http:" ? value : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 function toRoute(node: Record<string, unknown>): ApiRoute | undefined {
 	const [rawMethod, ...rawSegments] = node.request as unknown[];
 	const method = typeof rawMethod === "string" ? rawMethod.toUpperCase() : "";
@@ -163,6 +190,7 @@ function toRoute(node: Record<string, unknown>): ApiRoute | undefined {
 		module: stringField(node, "module"),
 		action: stringField(node, "action"),
 		description: stringField(node, "description") ?? stringField(node, "desc"),
+		docsUrl: webUrlField(node, "docsUrl"),
 		isPublic: node.public === true,
 		builtIn: node._source === "code",
 	};
@@ -335,6 +363,9 @@ function toOperation(variants: ApiVariant[]): ApiOperation | undefined {
 		interaction?.summary ??
 		variants.find((variant) => variant.route.description)?.route.description;
 	const isPublic = endpoints.every((variant) => variant.route.isPublic);
+	const routeDocs = variants.find((variant) => variant.route.docsUrl)?.route
+		.docsUrl;
+	const docs = interaction?.docs ?? section?.docs;
 	return {
 		key: primary.id,
 		method: primary.method,
@@ -346,6 +377,7 @@ function toOperation(variants: ApiVariant[]): ApiOperation | undefined {
 		title: interaction?.title,
 		summary,
 		specUrl: interaction?.spec,
+		docsUrl: routeDocs ?? (docs ? `${AIDBOX_DOCS}${docs}` : undefined),
 		fhirOperation: fhirOperationOf(core),
 		isPublic,
 		tags: isPublic ? [sectionId, "public"] : [sectionId],
@@ -382,8 +414,32 @@ export function buildReference(routes: ApiRoute[]): ApiReference {
 
 export interface Filters {
 	query: string;
-	/** Tags an operation must have: a section id, `public` or a method. */
+	/**
+	 * Tags an operation must have: a section id, the module of the route to
+	 * show, `public` or a method.
+	 */
 	tags: string[];
+}
+
+/** The route's module as a tag; some modules have none. */
+function moduleTag(route: ApiRoute): string | undefined {
+	const module = route.module?.toLowerCase();
+	return module && !UNTAGGED_MODULES.has(module) ? module : undefined;
+}
+
+/**
+ * The tags of an operation shown by one of its routes: the section, the
+ * route's module, `public`. The module is the route's: the FHIR read comes
+ * from `fhir-fhir-schema`, which has no tag, its Organization-scoped route
+ * from `multitenancy`.
+ */
+export function tagsOf(operation: ApiOperation, variant: ApiVariant): string[] {
+	const tags = [
+		operation.sectionId,
+		moduleTag(variant.route),
+		...operation.tags,
+	];
+	return [...new Set(tags.filter((tag): tag is string => !!tag))];
 }
 
 /** A route that serves a URL typed into the search box. */
@@ -530,10 +586,16 @@ function compareMatches(a: UrlMatch, b: UrlMatch): number {
 	return a.variant.route.segments.length - b.variant.route.segments.length;
 }
 
-function matchesFilters(operation: ApiOperation, filters: Filters): boolean {
+/** Whether the operation, shown by the route, has all the tags. */
+function matchesFilters(
+	operation: ApiOperation,
+	variant: ApiVariant,
+	filters: Filters,
+): boolean {
 	const method = operation.method.toLowerCase();
+	const module = moduleTag(variant.route);
 	return filters.tags.every(
-		(tag) => tag === method || operation.tags.includes(tag),
+		(tag) => tag === method || tag === module || operation.tags.includes(tag),
 	);
 }
 
@@ -565,7 +627,7 @@ function searchUrl(
 	const best = new Map<ApiOperation, UrlMatch>();
 	for (const candidate of candidates) {
 		const { operation } = candidate;
-		if (!matchesFilters(operation, filters)) continue;
+		if (!matchesFilters(operation, candidate.variant, filters)) continue;
 		if (url.method && operation.method !== url.method) continue;
 		const winner = picked.get(operation.method);
 		if (
@@ -611,25 +673,29 @@ export function searchOperations(
 	return {
 		mode: "text",
 		matches: operations.flatMap((operation) => {
-			if (!matchesFilters(operation, filters)) return [];
 			if (!words.every((word) => textOf(operation).includes(word))) return [];
-			const endpoint = matchingEndpoint(operation, words);
+			const endpoint = matchingEndpoint(operation, words, (candidate) =>
+				matchesFilters(operation, candidate, filters),
+			);
 			return endpoint ? [{ operation, endpoint }] : [];
 		}),
 	};
 }
 
 /**
- * The endpoint to show for the words: the first one whose path or id has the
- * most of them, so `org` shows the Organization-scoped path.
+ * The endpoint to show for the words: of those that pass the filters, the
+ * first one whose path or id has the most of them, so `org` shows the
+ * Organization-scoped path and `#multitenancy` the route of that module.
  */
 function matchingEndpoint(
 	operation: ApiOperation,
 	words: string[],
+	passes: (endpoint: ApiVariant) => boolean,
 ): ApiVariant | undefined {
 	let best: ApiVariant | undefined;
 	let bestCount = -1;
 	for (const endpoint of operation.endpoints) {
+		if (!passes(endpoint)) continue;
 		const text = `${endpoint.route.path}\n${endpoint.route.id}`.toLowerCase();
 		const count = words.filter((word) => text.includes(word)).length;
 		if (count > bestCount) {

@@ -1,12 +1,16 @@
 import { Skeleton } from "@health-samurai/react-components";
 import type { ReactNode } from "react";
-import type { OperationParameter } from "./api";
+import { extensionValues, type OperationParameter } from "./api";
 import { PATH_PARAMS, WILDCARD_PARAM_DOC } from "./catalog";
 import { Markdown } from "./markdown";
 import { type ApiVariant, paramLabel } from "./model";
+import { Mono } from "./parts";
 import { pathParams } from "./request";
 
-/** A group of parameters under a small heading: Path, Query, Body. */
+/**
+ * A group of parameters under a small heading: Path parameters, Query
+ * parameters, Body, Parameter combinations.
+ */
 export function ParamGroup({
 	title,
 	note,
@@ -88,9 +92,23 @@ export function PathParameterRows({ variant }: { variant: ApiVariant }) {
 	));
 }
 
+const ALLOWED_TYPE =
+	"http://hl7.org/fhir/StructureDefinition/operationdefinition-allowed-type";
+const PARAMETER_PROFILE =
+	"http://hl7.org/fhir/StructureDefinition/operationdefinition-profile";
+
+/**
+ * The parameter's type as FHIR writes it: `Reference(Patient)`, `string
+ * (token)`. An abstract type such as Element gives way to the types it allows:
+ * `code | Coding | string`.
+ */
 function typeOf(parameter: OperationParameter): string | undefined {
 	if (parameter.part && parameter.part.length > 0) return undefined;
-	const type = parameter.type ?? "";
+	const allowed =
+		parameter.allowedType ??
+		extensionValues(parameter, ALLOWED_TYPE).map(String);
+	const type =
+		allowed.length > 0 ? allowed.join(" | ") : (parameter.type ?? "");
 	if (parameter.searchType) return `${type} (${parameter.searchType})`;
 	const profiles = (parameter.targetProfile ?? []).map(
 		(profile) => profile.split("/").at(-1) ?? profile,
@@ -104,6 +122,60 @@ function repeats(parameter: OperationParameter): string | undefined {
 	return parameter.max === "1" || parameter.max === "0"
 		? undefined
 		: `${parameter.min}..${parameter.max}`;
+}
+
+/** A fact about a parameter under its documentation, after a label. */
+function ParamDetail({
+	label,
+	children,
+}: {
+	label: string;
+	children: ReactNode;
+}) {
+	return (
+		<p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 typo-body-xs">
+			<span className="font-medium text-text-secondary">{label}</span>
+			{children}
+		</p>
+	);
+}
+
+function profilesOf(parameter: OperationParameter): string[] {
+	return extensionValues(parameter, PARAMETER_PROFILE).map(String);
+}
+
+function hasDocs(parameter: OperationParameter): boolean {
+	return Boolean(
+		parameter.documentation ||
+			parameter.binding?.valueSet ||
+			profilesOf(parameter).length > 0,
+	);
+}
+
+/**
+ * What the parameter says besides its type: its documentation, the value set
+ * its codes come from, the profile its resource conforms to.
+ */
+function ParamDocs({ parameter }: { parameter: OperationParameter }) {
+	const { documentation, binding } = parameter;
+	return (
+		<>
+			{documentation ? <Markdown text={documentation} /> : null}
+			{binding?.valueSet ? (
+				<ParamDetail label="Binding">
+					<Mono>{binding.valueSet}</Mono>
+					{binding.strength ? (
+						<span className="text-text-tertiary">({binding.strength})</span>
+					) : null}
+				</ParamDetail>
+			) : null}
+			{profilesOf(parameter).map((profile) => (
+				<ParamDetail key={profile} label="Profile">
+					<Mono>{profile}</Mono>
+				</ParamDetail>
+			))}
+		</>
+	);
 }
 
 /** Parameters of an OperationDefinition, with their parts nested. */
@@ -127,9 +199,7 @@ export function DefinitionParameterRows({
 				) : undefined
 			}
 		>
-			{parameter.documentation ? (
-				<Markdown text={parameter.documentation} />
-			) : null}
+			{hasDocs(parameter) ? <ParamDocs parameter={parameter} /> : null}
 		</ParamRow>
 	));
 }
