@@ -12,6 +12,7 @@ import {
 } from "@health-samurai/react-components";
 import type { MouseEvent } from "react";
 import { generateId } from "../../utils";
+import type { Header } from "../rest/active-tabs";
 import {
 	emptyVariable,
 	type GraphqlVariable,
@@ -19,14 +20,26 @@ import {
 	withEmptyRow,
 } from "./variables";
 
+/** The request's tabs, like the REST console's Params, Headers and Body. */
+export const REQUEST_TABS = ["query", "variables", "headers"] as const;
+export type RequestTab = (typeof REQUEST_TABS)[number];
+
+/** The response's tabs, as in the REST console. */
+export const RESPONSE_TABS = ["body", "headers", "raw"] as const;
+export type ResponseTab = (typeof RESPONSE_TABS)[number];
+
 export interface GraphqlTab {
 	id: string;
 	query: string;
 	/** Rows of the variables form, with an empty one at the end. */
 	variables: GraphqlVariable[];
+	/** Rows of the headers form, with an empty one at the end. */
+	headers: Header[];
 	selected?: boolean;
-	/** Whether the variables panel is open; unset means open when variables are set. */
-	variablesOpen?: boolean;
+	/** The request tab shown; unset means the query. */
+	requestTab?: RequestTab;
+	/** The response tab shown; unset means the body. */
+	responseTab?: ResponseTab;
 }
 
 export type SetGraphqlTabs = (
@@ -58,6 +71,9 @@ export const DEFAULT_GRAPHQL_TAB: GraphqlTab = {
 	variables: [
 		{ id: "graphql-variable-default", name: "", value: "", enabled: true },
 	],
+	headers: [
+		{ id: "graphql-header-default", name: "", value: "", enabled: true },
+	],
 	selected: true,
 };
 
@@ -75,7 +91,8 @@ function storedVariables(variables: unknown): GraphqlVariable[] {
 
 /**
  * Tabs from localStorage. Builds before the variables form kept variables as
- * JSON text; those become rows.
+ * JSON text; those become rows. Builds before the request tabs had no headers
+ * and kept whether the variables panel was open.
  */
 export function deserializeTabs(value: string | undefined): GraphqlTab[] {
 	let stored: unknown;
@@ -87,10 +104,19 @@ export function deserializeTabs(value: string | undefined): GraphqlTab[] {
 	if (!Array.isArray(stored) || stored.length === 0) {
 		return [DEFAULT_GRAPHQL_TAB];
 	}
-	return stored.map((tab: GraphqlTab) => ({
-		...tab,
-		variables: storedVariables(tab.variables),
-	}));
+	return stored.map(
+		({
+			variablesOpen: _,
+			...tab
+		}: Partial<GraphqlTab> & { id: string; variablesOpen?: boolean }) => ({
+			...tab,
+			query: tab.query ?? "",
+			variables: storedVariables(tab.variables),
+			headers: withEmptyRow(Array.isArray(tab.headers) ? tab.headers : []),
+			requestTab: REQUEST_TABS.find((name) => name === tab.requestTab),
+			responseTab: RESPONSE_TABS.find((name) => name === tab.responseTab),
+		}),
+	);
 }
 
 const TITLE_LENGTH = 30;
@@ -114,14 +140,16 @@ export function openTab(
 	tabs: GraphqlTab[],
 	query = "",
 	variables: GraphqlVariable[] = [],
+	headers: Header[] = [],
 ): { tabs: GraphqlTab[]; tab: GraphqlTab } {
+	// Fresh row ids: the forms' value fields are keyed by them.
+	const copy = (rows: Header[]) =>
+		withEmptyRow(rows.map((row) => ({ ...row, id: generateId() })));
 	const tab: GraphqlTab = {
 		id: generateId(),
 		query,
-		// Fresh row ids: the form's value fields are keyed by them.
-		variables: withEmptyRow(
-			variables.map((row) => ({ ...row, id: generateId() })),
-		),
+		variables: copy(variables),
+		headers: copy(headers),
 		selected: true,
 	};
 	return {
@@ -213,7 +241,9 @@ export function GraphqlActiveTabs({
 						<ContextMenuContent className="w-50">
 							<ContextMenuItem
 								onClick={() =>
-									setTabs(openTab(tabs, tab.query, tab.variables).tabs)
+									setTabs(
+										openTab(tabs, tab.query, tab.variables, tab.headers).tabs,
+									)
 								}
 							>
 								Duplicate tab

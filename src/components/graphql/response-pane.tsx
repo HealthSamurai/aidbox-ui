@@ -1,6 +1,9 @@
 import {
 	CodeEditor,
 	CopyIcon,
+	Tabs,
+	TabsList,
+	TabsTrigger,
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
@@ -9,6 +12,8 @@ import { AlertCircle, Timer } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { HTTP_STATUS_CODES } from "../../shared/const";
 import { SplitButton, type SplitDirection } from "../Split";
+import type { ResponseTab } from "./active-tabs";
+import { FullscreenToggle } from "./fullscreen-toggle";
 import { type GraphqlResponse, graphqlErrors } from "./request";
 
 export type ResponseState =
@@ -80,20 +85,51 @@ function prettyJson(body: string) {
 	}
 }
 
+/** What a response tab shows, as in the REST console. */
+function tabContent(
+	response: GraphqlResponse,
+	tab: ResponseTab,
+): { text: string; mode: "json" | "http" } {
+	switch (tab) {
+		case "headers":
+			return { text: JSON.stringify(response.headers, null, 2), mode: "json" };
+		case "raw": {
+			const headers = Object.entries(response.headers)
+				.map(([name, value]) => `${name}: ${value}`)
+				.join("\n");
+			return {
+				text: `HTTP/1.1 ${response.status} ${response.statusText}\n${headers}\n\n${response.body}`,
+				mode: "http",
+			};
+		}
+		default:
+			return { text: prettyJson(response.body), mode: "json" };
+	}
+}
+
 export function ResponsePane({
 	state,
 	isRunning,
 	split,
 	onSplitChange,
+	tab,
+	onTabChange,
+	maximized,
+	onMaximizedChange,
 }: {
 	state: ResponseState | null;
 	isRunning: boolean;
 	split: SplitDirection;
 	onSplitChange: (split: SplitDirection) => void;
+	tab: ResponseTab;
+	onTabChange: (tab: ResponseTab) => void;
+	maximized: boolean;
+	onMaximizedChange: (maximized: boolean) => void;
 }) {
-	const body = useMemo(
-		() => (state?.kind === "done" ? prettyJson(state.response.body) : ""),
-		[state],
+	const response = state?.kind === "done" ? state.response : null;
+	const shown = useMemo(
+		() => (response ? tabContent(response, tab) : null),
+		[response, tab],
 	);
 
 	let content: ReactNode;
@@ -110,22 +146,44 @@ export function ResponsePane({
 		content = <Placeholder title="Request cancelled" />;
 	} else if (state.kind === "failed") {
 		content = <Placeholder title="Request failed" text={state.message} />;
-	} else {
-		content = <CodeEditor readOnly currentValue={body} mode="json" />;
+	} else if (shown) {
+		content = (
+			<CodeEditor
+				key={tab}
+				readOnly
+				currentValue={shown.text}
+				mode={shown.mode}
+			/>
+		);
 	}
 
 	return (
-		<div className="flex flex-col h-full min-w-0">
-			<div className="flex items-center justify-between gap-2 bg-bg-secondary px-4 h-10 border-b">
-				<span className="typo-label text-text-secondary">Response</span>
+		<Tabs
+			value={tab}
+			onValueChange={(value) => onTabChange(value as ResponseTab)}
+			className="min-w-0"
+		>
+			<div className="flex items-center justify-between gap-2 flex-none bg-bg-secondary px-4 h-10 border-b">
+				<div className="flex items-center">
+					<span className="typo-label text-text-secondary w-20">Response:</span>
+					<TabsList>
+						<TabsTrigger value="body">Body</TabsTrigger>
+						<TabsTrigger value="headers">Headers</TabsTrigger>
+						<TabsTrigger value="raw">Raw</TabsTrigger>
+					</TabsList>
+				</div>
 				<div className="flex items-center gap-1 min-w-0">
-					{state?.kind === "done" && !isRunning && (
-						<ResponseInfo response={state.response} />
+					{response && !isRunning && <ResponseInfo response={response} />}
+					{!maximized && (
+						<SplitButton direction={split} onChange={onSplitChange} />
 					)}
-					<SplitButton direction={split} onChange={onSplitChange} />
+					<FullscreenToggle
+						maximized={maximized}
+						onToggle={onMaximizedChange}
+					/>
 				</div>
 			</div>
 			<div className="flex-1 min-h-0 overflow-hidden">{content}</div>
-		</div>
+		</Tabs>
 	);
 }

@@ -1,4 +1,5 @@
 import type { AidboxClientR5 } from "../../AidboxClient";
+import type { Header } from "../rest/active-tabs";
 
 export type GraphqlRequest = {
 	query: string;
@@ -9,6 +10,8 @@ export type GraphqlRequest = {
 export type GraphqlResponse = {
 	status: number;
 	statusText: string;
+	/** Lowercase names, as the REST console shows them. */
+	headers: Record<string, string>;
 	body: string;
 	duration: number;
 };
@@ -19,6 +22,31 @@ export type GraphqlError = {
 	path?: (string | number)[];
 	extensions?: Record<string, unknown>;
 };
+
+const JSON_HEADERS = {
+	"Content-Type": "application/json",
+	Accept: "application/json",
+};
+
+/**
+ * The headers to send: the JSON content type and accept, then the checked rows
+ * of the headers form that have a name and a value, as REST headers are. A row
+ * replaces a header of the same name in any letter case.
+ */
+export function requestHeaders(rows: Header[] = []): Record<string, string> {
+	const headers = new Map<string, [string, string]>(
+		Object.entries(JSON_HEADERS).map(([name, value]) => [
+			name.toLowerCase(),
+			[name, value],
+		]),
+	);
+	for (const { name, value, enabled } of rows) {
+		const key = name.trim();
+		if (!key || !value || enabled === false) continue;
+		headers.set(key.toLowerCase(), [key, value]);
+	}
+	return Object.fromEntries(headers.values());
+}
 
 /**
  * POST a GraphQL request to Aidbox's `/$graphql`.
@@ -31,16 +59,14 @@ export async function postGraphql(
 	client: AidboxClientR5,
 	request: GraphqlRequest,
 	signal?: AbortSignal,
+	headers = requestHeaders(),
 ): Promise<GraphqlResponse> {
 	const start = performance.now();
 	const response = await client.authProvider.fetch(
 		`${client.getBaseUrl()}/$graphql`,
 		{
 			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				Accept: "application/json",
-			},
+			headers,
 			body: JSON.stringify(request),
 			...(signal && { signal }),
 		},
@@ -49,6 +75,7 @@ export async function postGraphql(
 	return {
 		status: response.status,
 		statusText: response.statusText,
+		headers: Object.fromEntries(response.headers.entries()),
 		body,
 		duration: performance.now() - start,
 	};
