@@ -23,7 +23,6 @@ import {
 	Settings,
 	ShieldUser,
 	SquareTerminal,
-	Waypoints,
 } from "lucide-react";
 import { useEffect } from "react";
 import { useAuditLogEnabled } from "../components/AuditEvents/api";
@@ -31,6 +30,7 @@ import { useBoxInfo } from "../components/settings/api";
 import { UI_BASE_PATH } from "../shared/const";
 import type { SidebarMode } from "../shared/types";
 import { DatabaseIcon } from "./database-icon";
+import { GraphqlIcon } from "./graphql-icon";
 
 const mainMenuItems: {
 	link: React.JSX.Element;
@@ -73,7 +73,7 @@ const mainMenuItems: {
 		title: "GraphQL",
 		link: (
 			<Link to="/graphql">
-				<Waypoints />
+				<GraphqlIcon />
 				GraphQL
 			</Link>
 		),
