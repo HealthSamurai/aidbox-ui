@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnalyticsRouteImport } from './routes/analytics'
+import { Route as ApiRouteImport } from './routes/api'
 import { Route as AsyncOperationsRouteImport } from './routes/async-operations'
 import { Route as AuditEventsRouteImport } from './routes/audit-events'
 import { Route as DatabaseRouteImport } from './routes/database'
@@ -25,6 +26,8 @@ import { Route as AnalyticsIndexRouteImport } from './routes/analytics.index'
 import { Route as AnalyticsQueriesRouteImport } from './routes/analytics.queries'
 import { Route as AnalyticsSqlviewRouteImport } from './routes/analytics.sqlview'
 import { Route as AnalyticsViewsRouteImport } from './routes/analytics.views'
+import { Route as ApiIndexRouteImport } from './routes/api.index'
+import { Route as ApiOperationIdRouteImport } from './routes/api.$operationId'
 import { Route as AsyncOperationsIndexRouteImport } from './routes/async-operations.index'
 import { Route as AsyncOperationsOperationIdRouteImport } from './routes/async-operations.$operationId'
 import { Route as DatabaseIndexRouteImport } from './routes/database.index'
@@ -66,6 +69,11 @@ const IndexRoute = IndexRouteImport.update({
 const AnalyticsRoute = AnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRoute = ApiRouteImport.update({
+  id: '/api',
+  path: '/api',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AsyncOperationsRoute = AsyncOperationsRouteImport.update({
@@ -137,6 +145,16 @@ const AnalyticsViewsRoute = AnalyticsViewsRouteImport.update({
   id: '/views',
   path: '/views',
   getParentRoute: () => AnalyticsRoute,
+} as any)
+const ApiIndexRoute = ApiIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ApiRoute,
+} as any)
+const ApiOperationIdRoute = ApiOperationIdRouteImport.update({
+  id: '/$operationId',
+  path: '/$operationId',
+  getParentRoute: () => ApiRoute,
 } as any)
 const AsyncOperationsIndexRoute = AsyncOperationsIndexRouteImport.update({
   id: '/',
@@ -308,6 +326,7 @@ const IgPackageIdResourceResourceTypeResourceIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRouteWithChildren
+  '/api': typeof ApiRouteWithChildren
   '/async-operations': typeof AsyncOperationsRouteWithChildren
   '/audit-events': typeof AuditEventsRoute
   '/database': typeof DatabaseRouteWithChildren
@@ -321,6 +340,7 @@ export interface FileRoutesByFullPath {
   '/analytics/queries': typeof AnalyticsQueriesRouteWithChildren
   '/analytics/sqlview': typeof AnalyticsSqlviewRouteWithChildren
   '/analytics/views': typeof AnalyticsViewsRouteWithChildren
+  '/api/$operationId': typeof ApiOperationIdRoute
   '/async-operations/$operationId': typeof AsyncOperationsOperationIdRoute
   '/forms/packages': typeof FormsPackagesRouteWithChildren
   '/forms/responses': typeof FormsResponsesRoute
@@ -331,6 +351,7 @@ export interface FileRoutesByFullPath {
   '/notebooks/new': typeof NotebooksNewRoute
   '/resource/$resourceType': typeof ResourceResourceTypeRouteWithChildren
   '/analytics/': typeof AnalyticsIndexRoute
+  '/api/': typeof ApiIndexRoute
   '/async-operations/': typeof AsyncOperationsIndexRoute
   '/database/': typeof DatabaseIndexRoute
   '/forms/': typeof FormsIndexRoute
@@ -362,6 +383,7 @@ export interface FileRoutesByTo {
   '/rest': typeof RestRoute
   '/settings': typeof SettingsRoute
   '/analytics/sqlview': typeof AnalyticsSqlviewRouteWithChildren
+  '/api/$operationId': typeof ApiOperationIdRoute
   '/async-operations/$operationId': typeof AsyncOperationsOperationIdRoute
   '/forms/packages': typeof FormsPackagesRouteWithChildren
   '/forms/responses': typeof FormsResponsesRoute
@@ -370,6 +392,7 @@ export interface FileRoutesByTo {
   '/notebooks/$id': typeof NotebooksIdRoute
   '/notebooks/new': typeof NotebooksNewRoute
   '/analytics': typeof AnalyticsIndexRoute
+  '/api': typeof ApiIndexRoute
   '/async-operations': typeof AsyncOperationsIndexRoute
   '/database': typeof DatabaseIndexRoute
   '/forms': typeof FormsIndexRoute
@@ -398,6 +421,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRouteWithChildren
+  '/api': typeof ApiRouteWithChildren
   '/async-operations': typeof AsyncOperationsRouteWithChildren
   '/audit-events': typeof AuditEventsRoute
   '/database': typeof DatabaseRouteWithChildren
@@ -411,6 +435,7 @@ export interface FileRoutesById {
   '/analytics/queries': typeof AnalyticsQueriesRouteWithChildren
   '/analytics/sqlview': typeof AnalyticsSqlviewRouteWithChildren
   '/analytics/views': typeof AnalyticsViewsRouteWithChildren
+  '/api/$operationId': typeof ApiOperationIdRoute
   '/async-operations/$operationId': typeof AsyncOperationsOperationIdRoute
   '/forms/packages': typeof FormsPackagesRouteWithChildren
   '/forms/responses': typeof FormsResponsesRoute
@@ -421,6 +446,7 @@ export interface FileRoutesById {
   '/notebooks/new': typeof NotebooksNewRoute
   '/resource/$resourceType': typeof ResourceResourceTypeRouteWithChildren
   '/analytics/': typeof AnalyticsIndexRoute
+  '/api/': typeof ApiIndexRoute
   '/async-operations/': typeof AsyncOperationsIndexRoute
   '/database/': typeof DatabaseIndexRoute
   '/forms/': typeof FormsIndexRoute
@@ -450,6 +476,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/analytics'
+    | '/api'
     | '/async-operations'
     | '/audit-events'
     | '/database'
@@ -463,6 +490,7 @@ export interface FileRouteTypes {
     | '/analytics/queries'
     | '/analytics/sqlview'
     | '/analytics/views'
+    | '/api/$operationId'
     | '/async-operations/$operationId'
     | '/forms/packages'
     | '/forms/responses'
@@ -473,6 +501,7 @@ export interface FileRouteTypes {
     | '/notebooks/new'
     | '/resource/$resourceType'
     | '/analytics/'
+    | '/api/'
     | '/async-operations/'
     | '/database/'
     | '/forms/'
@@ -504,6 +533,7 @@ export interface FileRouteTypes {
     | '/rest'
     | '/settings'
     | '/analytics/sqlview'
+    | '/api/$operationId'
     | '/async-operations/$operationId'
     | '/forms/packages'
     | '/forms/responses'
@@ -512,6 +542,7 @@ export interface FileRouteTypes {
     | '/notebooks/$id'
     | '/notebooks/new'
     | '/analytics'
+    | '/api'
     | '/async-operations'
     | '/database'
     | '/forms'
@@ -539,6 +570,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/analytics'
+    | '/api'
     | '/async-operations'
     | '/audit-events'
     | '/database'
@@ -552,6 +584,7 @@ export interface FileRouteTypes {
     | '/analytics/queries'
     | '/analytics/sqlview'
     | '/analytics/views'
+    | '/api/$operationId'
     | '/async-operations/$operationId'
     | '/forms/packages'
     | '/forms/responses'
@@ -562,6 +595,7 @@ export interface FileRouteTypes {
     | '/notebooks/new'
     | '/resource/$resourceType'
     | '/analytics/'
+    | '/api/'
     | '/async-operations/'
     | '/database/'
     | '/forms/'
@@ -590,6 +624,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AnalyticsRoute: typeof AnalyticsRouteWithChildren
+  ApiRoute: typeof ApiRouteWithChildren
   AsyncOperationsRoute: typeof AsyncOperationsRouteWithChildren
   AuditEventsRoute: typeof AuditEventsRoute
   DatabaseRoute: typeof DatabaseRouteWithChildren
@@ -616,6 +651,13 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/analytics'
       preLoaderRoute: typeof AnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api': {
+      id: '/api'
+      path: '/api'
+      fullPath: '/api'
+      preLoaderRoute: typeof ApiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/async-operations': {
@@ -715,6 +757,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/analytics/views'
       preLoaderRoute: typeof AnalyticsViewsRouteImport
       parentRoute: typeof AnalyticsRoute
+    }
+    '/api/': {
+      id: '/api/'
+      path: '/'
+      fullPath: '/api/'
+      preLoaderRoute: typeof ApiIndexRouteImport
+      parentRoute: typeof ApiRoute
+    }
+    '/api/$operationId': {
+      id: '/api/$operationId'
+      path: '/$operationId'
+      fullPath: '/api/$operationId'
+      preLoaderRoute: typeof ApiOperationIdRouteImport
+      parentRoute: typeof ApiRoute
     }
     '/async-operations/': {
       id: '/async-operations/'
@@ -1005,6 +1061,18 @@ const AnalyticsRouteWithChildren = AnalyticsRoute._addFileChildren(
   AnalyticsRouteChildren,
 )
 
+interface ApiRouteChildren {
+  ApiOperationIdRoute: typeof ApiOperationIdRoute
+  ApiIndexRoute: typeof ApiIndexRoute
+}
+
+const ApiRouteChildren: ApiRouteChildren = {
+  ApiOperationIdRoute: ApiOperationIdRoute,
+  ApiIndexRoute: ApiIndexRoute,
+}
+
+const ApiRouteWithChildren = ApiRoute._addFileChildren(ApiRouteChildren)
+
 interface AsyncOperationsRouteChildren {
   AsyncOperationsOperationIdRoute: typeof AsyncOperationsOperationIdRoute
   AsyncOperationsIndexRoute: typeof AsyncOperationsIndexRoute
@@ -1142,6 +1210,7 @@ const ResourceRouteWithChildren = ResourceRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnalyticsRoute: AnalyticsRouteWithChildren,
+  ApiRoute: ApiRouteWithChildren,
   AsyncOperationsRoute: AsyncOperationsRouteWithChildren,
   AuditEventsRoute: AuditEventsRoute,
   DatabaseRoute: DatabaseRouteWithChildren,
