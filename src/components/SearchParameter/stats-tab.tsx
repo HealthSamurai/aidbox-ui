@@ -10,10 +10,10 @@ import { formatCount, formatMs, formatRelativeTime } from "./format";
 import { rpcCall } from "./suggest-index";
 import type { SearchParamShape } from "./types";
 
-// Multi-base SPs surface separate rows per base for the same param set;
-// include the resource type so selection state doesn't collide.
+// Multi-base SPs surface separate rows per base for the same param set, and
+// OrgBAC splits a shape in two; key on all of it so selection doesn't collide.
 const shapeKey = (s: SearchParamShape) =>
-	`${s.resource_type}::${s.search_params.join("|")}`;
+	`${s.resource_type}::${s.search_params.join("|")}::${s.orgbac}`;
 
 export const StatsTab = ({
 	client,
@@ -87,7 +87,10 @@ export const StatsTab = ({
 
 	const resetShapesMutation = ReactQuery.useMutation({
 		mutationFn: async (
-			rows: { resource_type: string; search_params: string[] }[],
+			rows: Pick<
+				SearchParamShape,
+				"resource_type" | "search_params" | "orgbac"
+			>[],
 		) => {
 			// Backend takes one (rt, search-params) per call; loop client-side.
 			// Small N (selection bound by UI), so a sequential loop is fine.
@@ -95,6 +98,7 @@ export const StatsTab = ({
 				await rpcCall(client, "aidbox.index/reset-search-param-stats", {
 					"resource-type": row.resource_type,
 					"search-params": row.search_params,
+					orgbac: row.orgbac,
 				});
 			}
 		},
@@ -262,6 +266,15 @@ export const StatsTab = ({
 										)}
 										<HSComp.TableCell>
 											{renderShapeParams(s.search_params)}
+											{s.orgbac && (
+												<HSComp.Badge
+													variant="outline"
+													className="ml-2"
+													title="Ran inside an organization, under the OrgBAC filter"
+												>
+													OrgBAC
+												</HSComp.Badge>
+											)}
 										</HSComp.TableCell>
 										<HSComp.TableCell className="text-right tabular-nums">
 											{formatCount(s.calls)}
@@ -308,6 +321,7 @@ export const StatsTab = ({
 								.map((s) => ({
 									resource_type: s.resource_type,
 									search_params: s.search_params,
+									orgbac: s.orgbac,
 								}));
 							resetShapesMutation.mutate(targets);
 						}}

@@ -1,4 +1,8 @@
-import { Combobox, Input } from "@health-samurai/react-components";
+import {
+	Combobox,
+	Input,
+	SegmentControl,
+} from "@health-samurai/react-components";
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Trash2 } from "lucide-react";
@@ -16,6 +20,7 @@ import {
 import { DataTable } from "../data-table";
 import { DataTableFooter } from "../data-table/footer";
 import type { BulkAction, ColumnDef, SortState } from "../data-table/types";
+import { useOrgbacEnabled } from "../Forms/share/sharing";
 
 function formatMs(v: number | null | undefined): string {
 	if (v == null) return "—";
@@ -45,7 +50,51 @@ const COLUMN_TO_ORDER_BY: Record<string, SearchParamStatsOrderBy> = {
 	min_time_ms: "min-time-ms",
 	max_time_ms: "max-time-ms",
 	last_used_at: "last-used",
+	orgbac_calls: "orgbac-calls",
 };
+
+type OrgbacFilter = "all" | "orgbac" | "plain";
+
+const ORGBAC_FILTER_ITEMS: { value: OrgbacFilter; label: string }[] = [
+	{ value: "all", label: "All" },
+	{ value: "orgbac", label: "OrgBAC" },
+	{ value: "plain", label: "Non-OrgBAC" },
+];
+
+// Shown only while OrgBAC is on. Every OrgBAC search on a type runs the OrgBAC
+// filter, which needs the type's OrgBAC indexes on top of the param's own.
+const orgbacColumns: ColumnDef<SearchParamStatRow>[] = [
+	{
+		id: "orgbac_calls",
+		header: "OrgBAC calls",
+		sortable: true,
+		reverseIcon: true,
+		width: "w-[110px]",
+		className: "text-right tabular-nums",
+		cell: (r) => formatNum(r.orgbac_calls),
+	},
+	{
+		id: "has_orgbac_index",
+		header: "OrgBAC index",
+		width: "w-[100px]",
+		cell: (r) =>
+			r.has_orgbac_index ? (
+				"yes"
+			) : (r.orgbac_calls ?? 0) > 0 ? (
+				<Link
+					to="/database/schema/$schema/$table"
+					params={{ schema: "public", table: r.resource_type.toLowerCase() }}
+					title="OrgBAC searches on this type scan the whole table. Create its OrgBAC indexes on the table page."
+					className="text-text-warning-primary hover:underline"
+					onClick={(e) => e.stopPropagation()}
+				>
+					missing
+				</Link>
+			) : (
+				"no"
+			),
+	},
+];
 
 const DEFAULT_PAGE_SIZE = 30;
 
@@ -107,6 +156,8 @@ export function SearchParamsStats() {
 	const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 	const [resourceFilter, setResourceFilter] = useState("");
 	const [paramFilter, setParamFilter] = useState("");
+	const [orgbacFilter, setOrgbacFilter] = useState<OrgbacFilter>("all");
+	const { data: orgbacEnabled } = useOrgbacEnabled();
 	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
 	const orderBy: SearchParamStatsOrderBy = sort
@@ -118,6 +169,10 @@ export function SearchParamsStats() {
 		by: "param" as const,
 		resourceType: resourceFilter || undefined,
 		searchParamLike: paramFilter.trim() || undefined,
+		orgbac:
+			orgbacEnabled && orgbacFilter !== "all"
+				? orgbacFilter === "orgbac"
+				: undefined,
 		orderBy,
 		orderDir,
 		limit: pageSize,
@@ -129,6 +184,7 @@ export function SearchParamsStats() {
 		by: "param",
 		resourceType: queryArgs.resourceType,
 		searchParamLike: queryArgs.searchParamLike,
+		orgbac: queryArgs.orgbac,
 	});
 	const { data: resourceTypes } = useResourceTypes();
 	const resourceTypeOptions = useMemo(
@@ -167,6 +223,7 @@ export function SearchParamsStats() {
 					.map((r) => ({
 						resourceType: r.resource_type,
 						searchParam: r.search_param as string,
+						orgbac: queryArgs.orgbac,
 					}));
 				if (targets.length === 0) return;
 				resetRows.mutate(targets, {
@@ -274,6 +331,7 @@ export function SearchParamsStats() {
 			width: "w-[80px]",
 			cell: (r) => (r.has_index ? "yes" : "no"),
 		},
+		...(orgbacEnabled ? orgbacColumns : []),
 		{
 			id: "last_used_at",
 			header: "Last used",
@@ -283,6 +341,10 @@ export function SearchParamsStats() {
 		},
 	];
 
+	const onOrgbacFilterChange = (v: OrgbacFilter) => {
+		setPage(1);
+		setOrgbacFilter(v);
+	};
 	const onResourceFilterChange = (v: string) => {
 		setPage(1);
 		setResourceFilter(v);
@@ -316,6 +378,13 @@ export function SearchParamsStats() {
 						className="flex-1 rounded-l-none"
 					/>
 				</div>
+				{orgbacEnabled && (
+					<SegmentControl
+						value={orgbacFilter}
+						onValueChange={onOrgbacFilterChange}
+						items={ORGBAC_FILTER_ITEMS}
+					/>
+				)}
 			</div>
 			<div className="flex-1 overflow-auto">
 				<DataTable

@@ -1266,11 +1266,12 @@ const SearchParametersTabContent = ({
 													</div>
 													{shapes.map((s) => (
 														<div
-															key={s.search_params.join("|")}
+															key={`${s.search_params.join("|")}::${s.orgbac}`}
 															className="flex justify-between gap-4"
 														>
 															<span className="truncate">
 																?{s.search_params.join("&")}
+																{s.orgbac && " (OrgBAC)"}
 															</span>
 															<span className="tabular-nums shrink-0 text-text-secondary">
 																{formatCount(s.calls)} ·{" "}

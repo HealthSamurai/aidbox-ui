@@ -24,6 +24,7 @@ import {
 import { DataTable } from "../data-table";
 import type { ColumnDef } from "../data-table/types";
 import { EM_DASH, formatMinAgo, formatRows, tryFormatSql } from "./format";
+import { OrgbacIndexes } from "./orgbac-indexes";
 
 type ActionKind = "vacuum" | "analyze" | "reindex";
 
@@ -235,6 +236,7 @@ export function TableDetail({
 								}
 							/>
 						)}
+						{schema === "public" && <OrgbacIndexes table={table} />}
 					</div>
 				)}
 			</div>
