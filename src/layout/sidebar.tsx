@@ -59,22 +59,22 @@ const mainMenuItems: {
 		),
 	},
 	{
-		url: "/db-console",
-		title: "SQL console",
-		link: (
-			<Link to="/db-console" search={{ query: undefined }}>
-				<Database />
-				SQL console
-			</Link>
-		),
-	},
-	{
 		url: "/graphql",
 		title: "GraphQL",
 		link: (
 			<Link to="/graphql">
 				<GraphqlIcon />
 				GraphQL
+			</Link>
+		),
+	},
+	{
+		url: "/db-console",
+		title: "SQL console",
+		link: (
+			<Link to="/db-console" search={{ query: undefined }}>
+				<Database />
+				SQL console
 			</Link>
 		),
 	},
