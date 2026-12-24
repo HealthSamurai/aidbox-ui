@@ -37,9 +37,7 @@ const ClaudeChatToggle = import.meta.env.DEV
 	? lazy(() => import("../components/claude-chat/claude-chat-toggle"))
 	: () => null;
 
-import { PREFERRED_UI_KEY, THEME_KEY, VIM_MODE_KEY } from "../shared/const";
-import { getAidboxBaseURL } from "../utils";
-import { setCookie } from "../utils/cookie";
+import { THEME_KEY, VIM_MODE_KEY } from "../shared/const";
 
 function inferResourceTypeFromPath(path: string): string | null {
 	if (/^\/analytics\/views\/edit\//.test(path)) return "ViewDefinition";
@@ -256,29 +254,6 @@ function NavbarButtons() {
 
 	return (
 		<div className="flex items-center gap-2">
-			<div className="flex items-center gap-2 px-2">
-				<label
-					htmlFor="new-ui-toggle"
-					className="typo-label text-text-secondary cursor-pointer"
-				>
-					New&nbsp;UI
-				</label>
-				<Switch
-					id="new-ui-toggle"
-					size="small"
-					checked={true}
-					onCheckedChange={(checked) => {
-						if (!checked) {
-							setCookie(PREFERRED_UI_KEY, "old", {
-								path: "/",
-								maxAgeSeconds: 365 * 24 * 60 * 60,
-							});
-							window.location.href = getAidboxBaseURL();
-						}
-					}}
-				/>
-			</div>
-
 			<Tooltip>
 				<TooltipTrigger asChild>
 					<Button variant="ghost" className="rounded-full p-2" asChild>
