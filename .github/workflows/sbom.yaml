@@ -25,12 +25,48 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
+      # Every dependency is a devDependency since the app ships prebuilt in dist,
+      # so the SBOM lists what the bundle holds (rollup-plugin-sbom, vite.config.ts):
+      # no build tools, no code the build left out. A ref from before that change
+      # (an older release branch or tag, rebuilt by sbom-refresh.yaml) still lists
+      # its shipped packages under dependencies, so trivy reads those.
+      - name: Choose the SBOM source
+        id: source
+        run: |
+          if jq -e '.devDependencies["rollup-plugin-sbom"]' package.json >/dev/null; then
+            echo "kind=bundle" >> "$GITHUB_OUTPUT"
+          else
+            echo "kind=dependencies" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install pnpm
+        if: steps.source.outputs.kind == 'bundle'
+        uses: pnpm/action-setup@v6
+
+      - name: Install node
+        if: steps.source.outputs.kind == 'bundle'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: "pnpm"
+
+      - name: Generate SBOM (what the bundle holds)
+        if: steps.source.outputs.kind == 'bundle'
+        env:
+          SBOM: "1"
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm build
+          cp dist/sbom/sbom.cdx.json sbom.cdx.json
+
       - name: Install trivy
+        if: steps.source.outputs.kind == 'dependencies'
         uses: aquasecurity/setup-trivy@v0.3.1
         with:
           version: v0.74.0
 
       - name: Generate SBOM (production dependencies only)
+        if: steps.source.outputs.kind == 'dependencies'
         run: trivy fs --format cyclonedx --output sbom.cdx.json .
 
       - name: Record the source ref

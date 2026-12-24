@@ -1,7 +1,8 @@
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import sbom from "rollup-plugin-sbom";
+import { defineConfig, type PluginOption } from "vite";
 import claudeChat from "./vite-plugin-claude-chat.ts";
 
 const ReactCompilerConfig = {};
@@ -55,6 +56,16 @@ export default defineConfig({
 				plugins: [["babel-plugin-react-compiler", ReactCompilerConfig]],
 			},
 		}),
+		// SBOM=1 (the SBOM workflow): a CycloneDX SBOM of the packages whose code
+		// ends up in the bundle -- what ships, without build tools. Off by default,
+		// so the published dist doesn't carry it.
+		process.env.SBOM === "1" &&
+			// Typed for Rollup, whose Plugin differs from Vite's only in optional hook fields.
+			(sbom({
+				outDir: "sbom",
+				outFilename: "sbom.cdx",
+				includeWellKnown: false,
+			}) as PluginOption),
 	],
 	resolve: {
 		alias: {
