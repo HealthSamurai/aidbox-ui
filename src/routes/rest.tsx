@@ -30,6 +30,8 @@ import {
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import * as yaml from "js-yaml";
 import {
+	Check,
+	Copy,
 	Fullscreen,
 	Minimize2,
 	Play,
@@ -90,6 +92,7 @@ import { useLocalStorage } from "../hooks/useLocalStorage";
 import { HTTP_STATUS_CODES, REST_CONSOLE_TABS_KEY } from "../shared/const";
 import { useVimMode } from "../shared/vim-mode";
 import { generateId, parseHttpRequest, parsePathParams } from "../utils";
+import { copyToClipboard } from "../utils/clipboard";
 import { outcomeToIssueLines } from "../utils/json-path-offset";
 import { responseStorage } from "../utils/response-storage";
 import { useWebMCPRestConsole } from "../webmcp/rest-console";
@@ -827,6 +830,75 @@ function ResponseInfo({ response }: { response: ResponseData }) {
 	}
 }
 
+// What the response tab shows, and what its copy button copies
+function responseTabText(
+	response: ResponseData,
+	tab: ResponseTabs,
+	mode: "json" | "yaml",
+): string {
+	switch (tab) {
+		case "headers":
+			if (mode === "yaml") {
+				return yaml.dump(response.headers, { indent: 2 });
+			}
+			return JSON.stringify(response.headers, null, 2);
+		case "raw":
+			if (response.redirect) return "";
+			return `HTTP/1.1 ${response.status} ${response.statusText}\n${Object.entries(
+				response.headers,
+			)
+				.map(([key, value]) => `${key}: ${value}`)
+				.join("\n")}\n\n${response.body}`;
+		default:
+			if (mode === "yaml") {
+				try {
+					// Try to parse as JSON first, then convert to YAML
+					const parsed = JSON.parse(response.body);
+					return yaml.dump(parsed, { indent: 2 });
+				} catch {
+					// If it's already YAML or invalid, return as-is
+					return response.body;
+				}
+			}
+			try {
+				const parsed = JSON.parse(response.body);
+				return JSON.stringify(parsed, null, 2);
+			} catch {
+				return response.body;
+			}
+	}
+}
+
+function CopyResponseButton({ text }: { text: string }) {
+	const [copied, setCopied] = useState(false);
+
+	useEffect(() => {
+		if (!copied) return;
+		const timer = setTimeout(() => setCopied(false), 1000);
+		return () => clearTimeout(timer);
+	}, [copied]);
+
+	const handleCopy = async () => {
+		if (await copyToClipboard(text)) {
+			setCopied(true);
+		} else {
+			toast.error("Could not copy the response");
+		}
+	};
+
+	return (
+		<Button
+			variant="secondary"
+			size="small"
+			className="mr-2"
+			onClick={handleCopy}
+		>
+			{copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+			Copy
+		</Button>
+	);
+}
+
 function ResponseView({
 	response,
 	activeResponseTab,
@@ -859,42 +931,6 @@ function ResponseView({
 			/>
 		);
 	}
-
-	const getEditorContent = () => {
-		if (!response) return "";
-
-		switch (activeResponseTab) {
-			case "headers":
-				if (responseMode === "yaml") {
-					return yaml.dump(response.headers, { indent: 2 });
-				}
-				return JSON.stringify(response.headers, null, 2);
-			case "raw":
-				if (response.redirect) return "";
-				return `HTTP/1.1 ${response.status} ${response.statusText}\n${Object.entries(
-					response.headers,
-				)
-					.map(([key, value]) => `${key}: ${value}`)
-					.join("\n")}\n\n${response.body}`;
-			default:
-				if (responseMode === "yaml") {
-					try {
-						// Try to parse as JSON first, then convert to YAML
-						const parsed = JSON.parse(response.body);
-						return yaml.dump(parsed, { indent: 2 });
-					} catch {
-						// If it's already YAML or invalid, return as-is
-						return response.body;
-					}
-				}
-				try {
-					const parsed = JSON.parse(response.body);
-					return JSON.stringify(parsed, null, 2);
-				} catch {
-					return response.body;
-				}
-		}
-	};
 
 	const getEditorMode = () => {
 		if (activeResponseTab === "raw") return "http";
@@ -988,7 +1024,11 @@ function ResponseView({
 			<CodeEditor
 				readOnly={true}
 				key={`response-${activeResponseTab}-${response.status}-${responseMode}`}
-				currentValue={getEditorContent()}
+				currentValue={responseTabText(
+					response,
+					activeResponseTab,
+					responseMode,
+				)}
 				mode={getEditorMode()}
 			/>
 		);
@@ -1342,6 +1382,10 @@ function ResponsePane({
 }: ResponsePaneProps) {
 	// Use response mode from the response itself (set at request time)
 	const responseMode = response?.mode || "json";
+	const copyText =
+		response && !isLoading && activeResponseTab !== "explain"
+			? responseTabText(response, activeResponseTab, responseMode)
+			: "";
 
 	return (
 		<Tabs
@@ -1362,6 +1406,7 @@ function ResponsePane({
 					</TabsList>
 				</div>
 				<div className="flex items-center gap-1">
+					{copyText && <CopyResponseButton text={copyText} />}
 					{response && !isLoading && activeResponseTab !== "explain" && (
 						<ResponseInfo response={response} />
 					)}
