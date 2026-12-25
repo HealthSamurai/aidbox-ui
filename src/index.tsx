@@ -5,15 +5,14 @@ import { createRoot } from "react-dom/client";
 import { routeTree } from "./routeTree.gen";
 import "./index.css";
 import { AidboxClientProvider } from "./AidboxClient";
-import { PREFERRED_UI_KEY, UI_BASE_PATH } from "./shared/const";
+import { UI_BASE_PATH } from "./shared/const";
 import { VimModeProvider } from "./shared/vim-mode";
 import { getAidboxBaseURL } from "./utils";
+import { legacyConsolePath } from "./utils/legacy-console-url";
 
-if (
-	!import.meta.env.DEV &&
-	document.cookie.split("; ").some((c) => c === `${PREFERRED_UI_KEY}=old`)
-) {
-	window.location.href = getAidboxBaseURL();
+const legacyPath = legacyConsolePath(window.location);
+if (legacyPath !== undefined) {
+	window.history.replaceState(null, "", `${UI_BASE_PATH}${legacyPath}`);
 }
 
 // After an Aidbox upgrade, an open tab still requests chunks by their old names.
