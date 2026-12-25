@@ -92,6 +92,7 @@ import { HTTP_STATUS_CODES, REST_CONSOLE_TABS_KEY } from "../shared/const";
 import { useVimMode } from "../shared/vim-mode";
 import { generateId, parseHttpRequest, parsePathParams } from "../utils";
 import { outcomeToIssueLines } from "../utils/json-path-offset";
+import { getPathPrefix } from "../utils/path-prefix";
 import { responseStorage } from "../utils/response-storage";
 import { useWebMCPRestConsole } from "../webmcp/rest-console";
 import type { RestConsoleActions } from "../webmcp/rest-console-context";
@@ -963,6 +964,8 @@ function ResponseView({
 			} catch {
 				// already a relative path
 			}
+			const prefix = getPathPrefix();
+			if (path.startsWith(`${prefix}/`)) path = path.slice(prefix.length);
 
 			return (
 				<div className="flex items-center justify-center h-full text-text-secondary bg-bg-secondary">
