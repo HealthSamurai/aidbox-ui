@@ -5,6 +5,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { type AidboxClientR5, useAidboxClient } from "../AidboxClient";
+import { onMutationError } from "./utils";
 
 async function rpc<T>(
 	client: AidboxClientR5,
@@ -244,6 +245,12 @@ export type SearchParamStatRow = {
 	mean_time_ms: number | null;
 	last_used_at: string | null;
 	has_index?: boolean;
+	/** `:by :shape` only: the shape ran under the OrgBAC filter. */
+	orgbac?: boolean;
+	/** `:by :param` only. */
+	orgbac_calls?: number;
+	/** `:by :param` only: every OrgBAC index candidate of the type exists. */
+	has_orgbac_index?: boolean;
 };
 
 export type SearchParamStatsBy = "param" | "shape";
@@ -256,7 +263,8 @@ export type SearchParamStatsOrderBy =
 	| "min-time-ms"
 	| "max-time-ms"
 	| "resource-type"
-	| "search-param";
+	| "search-param"
+	| "orgbac-calls";
 
 export type SortDir = "asc" | "desc";
 
@@ -267,6 +275,8 @@ export type SearchParamStatsParams = {
 	/** Case-insensitive `ILIKE '%q%'` substring filters (UI search box). */
 	resourceTypeLike?: string;
 	searchParamLike?: string;
+	/** Keep only searches that ran with (true) or without (false) the OrgBAC filter. */
+	orgbac?: boolean;
 	limit?: number;
 	offset?: number;
 	orderBy?: SearchParamStatsOrderBy;
@@ -286,6 +296,7 @@ function buildSpStatsParams(
 	if (opts.resourceTypeLike)
 		params["resource-type-like"] = opts.resourceTypeLike;
 	if (opts.searchParamLike) params["search-param-like"] = opts.searchParamLike;
+	if (opts.orgbac !== undefined) params.orgbac = opts.orgbac;
 	if (opts.orderBy) params["order-by"] = opts.orderBy;
 	if (opts.orderDir) params["order-dir"] = opts.orderDir;
 	return params;
@@ -315,6 +326,7 @@ export function useSearchParamStatsCount(
 		| "searchParam"
 		| "resourceTypeLike"
 		| "searchParamLike"
+		| "orgbac"
 	> = {},
 ) {
 	const client = useAidboxClient();
@@ -324,6 +336,7 @@ export function useSearchParamStatsCount(
 	if (opts.resourceTypeLike)
 		params["resource-type-like"] = opts.resourceTypeLike;
 	if (opts.searchParamLike) params["search-param-like"] = opts.searchParamLike;
+	if (opts.orgbac !== undefined) params.orgbac = opts.orgbac;
 	return useQuery({
 		queryKey: ["database", "search-param-stats", "count", params],
 		queryFn: () =>
@@ -355,16 +368,122 @@ export function useResetSearchParamStatsRows() {
 	const qc = useQueryClient();
 	return useMutation({
 		mutationFn: async (
-			rows: { resourceType: string; searchParam: string }[],
+			rows: { resourceType: string; searchParam: string; orgbac?: boolean }[],
 		) => {
 			for (const row of rows) {
 				await rpc(client, "aidbox.index/reset-search-param-stats", {
 					"resource-type": row.resourceType,
 					"search-param": row.searchParam,
+					...(row.orgbac !== undefined && { orgbac: row.orgbac }),
 				});
 			}
 		},
 		onSuccess: () =>
 			qc.invalidateQueries({ queryKey: ["database", "search-param-stats"] }),
+	});
+}
+
+// OrgBAC filter indexes (per resource type)
+
+export type OrgbacIndexRow = {
+	base: string;
+	name: string;
+	/** `pg_indexes.indexdef` once built, the CREATE statement before that. */
+	definition: string;
+	exists: boolean;
+	building: boolean;
+	scans: number;
+	tuples_read: number;
+	tuples_fetched: number;
+	size_bytes: number;
+	/** OrgBAC searches on the type, all of which run the OrgBAC filter. */
+	hit_calls: number;
+	hit_shapes: number;
+	hit_last_used_at: string | null;
+};
+
+const orgbacIndexesKey = (resourceType: string | null) =>
+	["database", "orgbac-indexes", resourceType] as const;
+
+// The table's index list and the stats' `has_orgbac_index` show these indexes too.
+function invalidateIndexViews(qc: QueryClient) {
+	qc.invalidateQueries({ queryKey: ["database", "pg-table"] });
+	qc.invalidateQueries({ queryKey: ["database", "search-param-stats"] });
+}
+
+export function useOrgbacIndexes(resourceType: string | null) {
+	const client = useAidboxClient();
+	const qc = useQueryClient();
+	const queryKey = orgbacIndexesKey(resourceType);
+	return useQuery({
+		queryKey,
+		queryFn: async () => {
+			const wasBuilding = qc
+				.getQueryData<OrgbacIndexRow[]>(queryKey)
+				?.some((r) => r.building);
+			const rows =
+				(await rpc<OrgbacIndexRow[] | null>(
+					client,
+					"aidbox.index/list-orgbac-indexes",
+					{ "resource-type": resourceType, "flush-first": true },
+				)) ?? [];
+			if (wasBuilding && !rows.some((r) => r.building))
+				invalidateIndexViews(qc);
+			return rows;
+		},
+		enabled: !!resourceType,
+		// Poll while Postgres builds an index, so the row flips to "Drop" when it's done.
+		refetchInterval: (q) =>
+			(q.state.data ?? []).some((r) => r.building) ? 3000 : false,
+		refetchOnWindowFocus: false,
+	});
+}
+
+export function useCreateOrgbacIndex() {
+	const client = useAidboxClient();
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: async (row: OrgbacIndexRow) => {
+			// CREATE INDEX CONCURRENTLY can't run in a transaction, hence autocommit;
+			// async returns 202 at once instead of holding the request for the build.
+			const res = await client.rawRequest({
+				method: "POST",
+				url: "/$psql",
+				headers: {
+					"Content-Type": "application/json",
+					"Aidbox-Sql-Autocommit": "true",
+					"Aidbox-Sql-Async": "true",
+				},
+				body: JSON.stringify({ query: row.definition }),
+			});
+			if (!res.response.ok)
+				throw new Error(`HTTP ${res.response.status} from /$psql`);
+		},
+		onSuccess: (_d, row) => {
+			// The 202 can land before the build starts; mark the row building to arm polling.
+			qc.setQueryData<OrgbacIndexRow[]>(orgbacIndexesKey(row.base), (prev) =>
+				(prev ?? []).map((r) =>
+					r.name === row.name ? { ...r, building: true } : r,
+				),
+			);
+		},
+		onError: onMutationError,
+	});
+}
+
+export function useDropOrgbacIndex() {
+	const client = useAidboxClient();
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (row: OrgbacIndexRow) =>
+			rpc(client, "aidbox.index/drop-orgbac-index", {
+				"resource-type": row.base,
+				"index-name": row.name,
+			}),
+		onSuccess: (_d, row) => {
+			qc.invalidateQueries({ queryKey: orgbacIndexesKey(row.base) });
+			invalidateIndexViews(qc);
+		},
+		onError: onMutationError,
 	});
 }

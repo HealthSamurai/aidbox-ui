@@ -34,10 +34,12 @@ export type SearchParamIndex = {
 	hit_last_used_at: string | null;
 };
 
-/** One row per `(resource_type, search_params)`, returned with `:by :shape`. */
+/** One row per `(resource_type, search_params, orgbac)`, returned with `:by :shape`. */
 export type SearchParamShape = {
 	resource_type: string;
 	search_params: string[];
+	/** The searches ran under the OrgBAC filter (inside an organization). */
+	orgbac: boolean;
 	calls: number;
 	total_time_ms: number;
 	min_time_ms: number | null;
@@ -61,4 +63,7 @@ export type SearchParamStat = {
 	mean_time_ms: number;
 	last_used_at: string | null;
 	has_index: boolean;
+	/** Calls that ran under the OrgBAC filter. */
+	orgbac_calls: number;
+	has_orgbac_index: boolean;
 };
