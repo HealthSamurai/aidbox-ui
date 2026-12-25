@@ -12,6 +12,18 @@ export function formatRows(n: number): ReactNode {
 	return `${(v / 1_000_000_000).toFixed(1)}B`;
 }
 
+/** Milliseconds as `0.42 ms`, `38.5 ms` or `2.87 s`. */
+export function formatDuration(ms: number | null | undefined): ReactNode {
+	if (ms == null) return EM_DASH;
+	if (ms < 1) return `${ms.toFixed(2)} ms`;
+	if (ms < 1000) return `${ms.toFixed(1)} ms`;
+	return `${(ms / 1000).toFixed(2)} s`;
+}
+
+/** `1 call`, `1,520 calls`. */
+export const formatCalls = (n: number) =>
+	`${n.toLocaleString()} ${n === 1 ? "call" : "calls"}`;
+
 export function formatMinAgo(min: number | null): ReactNode {
 	if (min == null) return EM_DASH;
 	if (min < 60) return `${min}m ago`;

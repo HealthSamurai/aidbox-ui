@@ -1,5 +1,6 @@
 import * as HSComp from "@health-samurai/react-components";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { PerformanceTab } from "./performance/performance-tab";
 import { RunningQueries } from "./running-queries";
 import { SchemaExplorer } from "./schema-explorer";
 import { SearchParamsStats } from "./search-params-stats";
@@ -26,6 +27,9 @@ export function DatabaseTabs() {
 					<HSComp.TabsTrigger value="search-params">
 						Search params stats
 					</HSComp.TabsTrigger>
+					<HSComp.TabsTrigger value="performance">
+						Performance
+					</HSComp.TabsTrigger>
 				</HSComp.TabsList>
 			</div>
 			<HSComp.TabsContent value="schema" className="overflow-hidden">
@@ -36,6 +40,9 @@ export function DatabaseTabs() {
 			</HSComp.TabsContent>
 			<HSComp.TabsContent value="search-params" className="overflow-hidden">
 				<SearchParamsStats />
+			</HSComp.TabsContent>
+			<HSComp.TabsContent value="performance" className="overflow-hidden">
+				<PerformanceTab />
 			</HSComp.TabsContent>
 		</HSComp.Tabs>
 	);

@@ -29,6 +29,7 @@ import { Route as AnalyticsViewsRouteImport } from './routes/analytics.views'
 import { Route as AsyncOperationsIndexRouteImport } from './routes/async-operations.index'
 import { Route as AsyncOperationsOperationIdRouteImport } from './routes/async-operations.$operationId'
 import { Route as DatabaseIndexRouteImport } from './routes/database.index'
+import { Route as DatabasePerformanceRouteImport } from './routes/database.performance'
 import { Route as FormsIndexRouteImport } from './routes/forms.index'
 import { Route as FormsPackagesRouteImport } from './routes/forms.packages'
 import { Route as FormsResponsesRouteImport } from './routes/forms.responses'
@@ -46,6 +47,9 @@ import { Route as AnalyticsQueriesCreateRouteImport } from './routes/analytics.q
 import { Route as AnalyticsSqlviewCreateRouteImport } from './routes/analytics.sqlview.create'
 import { Route as AnalyticsViewsIndexRouteImport } from './routes/analytics.views.index'
 import { Route as AnalyticsViewsCreateRouteImport } from './routes/analytics.views.create'
+import { Route as DatabasePerformanceIndexRouteImport } from './routes/database.performance.index'
+import { Route as DatabasePerformanceBuildRouteImport } from './routes/database.performance.build'
+import { Route as DatabasePerformanceShapeRouteImport } from './routes/database.performance.shape'
 import { Route as FormsPackagesPackageIdRouteImport } from './routes/forms.packages.$packageId'
 import { Route as FormsPackagesNewRouteImport } from './routes/forms.packages.new'
 import { Route as IgPackageIdIndexRouteImport } from './routes/ig.$packageId.index'
@@ -160,6 +164,11 @@ const DatabaseIndexRoute = DatabaseIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DatabaseRoute,
 } as any)
+const DatabasePerformanceRoute = DatabasePerformanceRouteImport.update({
+  id: '/performance',
+  path: '/performance',
+  getParentRoute: () => DatabaseRoute,
+} as any)
 const FormsIndexRoute = FormsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -245,6 +254,24 @@ const AnalyticsViewsCreateRoute = AnalyticsViewsCreateRouteImport.update({
   path: '/create',
   getParentRoute: () => AnalyticsViewsRoute,
 } as any)
+const DatabasePerformanceIndexRoute =
+  DatabasePerformanceIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => DatabasePerformanceRoute,
+  } as any)
+const DatabasePerformanceBuildRoute =
+  DatabasePerformanceBuildRouteImport.update({
+    id: '/build',
+    path: '/build',
+    getParentRoute: () => DatabasePerformanceRoute,
+  } as any)
+const DatabasePerformanceShapeRoute =
+  DatabasePerformanceShapeRouteImport.update({
+    id: '/shape',
+    path: '/shape',
+    getParentRoute: () => DatabasePerformanceRoute,
+  } as any)
 const FormsPackagesPackageIdRoute = FormsPackagesPackageIdRouteImport.update({
   id: '/$packageId',
   path: '/$packageId',
@@ -329,6 +356,7 @@ export interface FileRoutesByFullPath {
   '/analytics/sqlview': typeof AnalyticsSqlviewRouteWithChildren
   '/analytics/views': typeof AnalyticsViewsRouteWithChildren
   '/async-operations/$operationId': typeof AsyncOperationsOperationIdRoute
+  '/database/performance': typeof DatabasePerformanceRouteWithChildren
   '/forms/packages': typeof FormsPackagesRouteWithChildren
   '/forms/responses': typeof FormsResponsesRoute
   '/forms/templates': typeof FormsTemplatesRoute
@@ -347,12 +375,15 @@ export interface FileRoutesByFullPath {
   '/analytics/queries/create': typeof AnalyticsQueriesCreateRoute
   '/analytics/sqlview/create': typeof AnalyticsSqlviewCreateRoute
   '/analytics/views/create': typeof AnalyticsViewsCreateRoute
+  '/database/performance/build': typeof DatabasePerformanceBuildRoute
+  '/database/performance/shape': typeof DatabasePerformanceShapeRoute
   '/forms/packages/$packageId': typeof FormsPackagesPackageIdRoute
   '/forms/packages/new': typeof FormsPackagesNewRoute
   '/notebooks/$id/edit': typeof NotebooksIdEditRoute
   '/resource/$resourceType/create': typeof ResourceResourceTypeCreateRoute
   '/analytics/queries/': typeof AnalyticsQueriesIndexRoute
   '/analytics/views/': typeof AnalyticsViewsIndexRoute
+  '/database/performance/': typeof DatabasePerformanceIndexRoute
   '/ig/$packageId/': typeof IgPackageIdIndexRoute
   '/resource/$resourceType/': typeof ResourceResourceTypeIndexRoute
   '/analytics/queries/edit/$id': typeof AnalyticsQueriesEditIdRoute
@@ -387,12 +418,15 @@ export interface FileRoutesByTo {
   '/analytics/queries/create': typeof AnalyticsQueriesCreateRoute
   '/analytics/sqlview/create': typeof AnalyticsSqlviewCreateRoute
   '/analytics/views/create': typeof AnalyticsViewsCreateRoute
+  '/database/performance/build': typeof DatabasePerformanceBuildRoute
+  '/database/performance/shape': typeof DatabasePerformanceShapeRoute
   '/forms/packages/$packageId': typeof FormsPackagesPackageIdRoute
   '/forms/packages/new': typeof FormsPackagesNewRoute
   '/notebooks/$id/edit': typeof NotebooksIdEditRoute
   '/resource/$resourceType/create': typeof ResourceResourceTypeCreateRoute
   '/analytics/queries': typeof AnalyticsQueriesIndexRoute
   '/analytics/views': typeof AnalyticsViewsIndexRoute
+  '/database/performance': typeof DatabasePerformanceIndexRoute
   '/ig/$packageId': typeof IgPackageIdIndexRoute
   '/resource/$resourceType': typeof ResourceResourceTypeIndexRoute
   '/analytics/queries/edit/$id': typeof AnalyticsQueriesEditIdRoute
@@ -421,6 +455,7 @@ export interface FileRoutesById {
   '/analytics/sqlview': typeof AnalyticsSqlviewRouteWithChildren
   '/analytics/views': typeof AnalyticsViewsRouteWithChildren
   '/async-operations/$operationId': typeof AsyncOperationsOperationIdRoute
+  '/database/performance': typeof DatabasePerformanceRouteWithChildren
   '/forms/packages': typeof FormsPackagesRouteWithChildren
   '/forms/responses': typeof FormsResponsesRoute
   '/forms/templates': typeof FormsTemplatesRoute
@@ -439,12 +474,15 @@ export interface FileRoutesById {
   '/analytics/queries/create': typeof AnalyticsQueriesCreateRoute
   '/analytics/sqlview/create': typeof AnalyticsSqlviewCreateRoute
   '/analytics/views/create': typeof AnalyticsViewsCreateRoute
+  '/database/performance/build': typeof DatabasePerformanceBuildRoute
+  '/database/performance/shape': typeof DatabasePerformanceShapeRoute
   '/forms/packages/$packageId': typeof FormsPackagesPackageIdRoute
   '/forms/packages/new': typeof FormsPackagesNewRoute
   '/notebooks/$id_/edit': typeof NotebooksIdEditRoute
   '/resource/$resourceType/create': typeof ResourceResourceTypeCreateRoute
   '/analytics/queries/': typeof AnalyticsQueriesIndexRoute
   '/analytics/views/': typeof AnalyticsViewsIndexRoute
+  '/database/performance/': typeof DatabasePerformanceIndexRoute
   '/ig/$packageId/': typeof IgPackageIdIndexRoute
   '/resource/$resourceType/': typeof ResourceResourceTypeIndexRoute
   '/analytics/queries/edit/$id': typeof AnalyticsQueriesEditIdRoute
@@ -474,6 +512,7 @@ export interface FileRouteTypes {
     | '/analytics/sqlview'
     | '/analytics/views'
     | '/async-operations/$operationId'
+    | '/database/performance'
     | '/forms/packages'
     | '/forms/responses'
     | '/forms/templates'
@@ -492,12 +531,15 @@ export interface FileRouteTypes {
     | '/analytics/queries/create'
     | '/analytics/sqlview/create'
     | '/analytics/views/create'
+    | '/database/performance/build'
+    | '/database/performance/shape'
     | '/forms/packages/$packageId'
     | '/forms/packages/new'
     | '/notebooks/$id/edit'
     | '/resource/$resourceType/create'
     | '/analytics/queries/'
     | '/analytics/views/'
+    | '/database/performance/'
     | '/ig/$packageId/'
     | '/resource/$resourceType/'
     | '/analytics/queries/edit/$id'
@@ -532,12 +574,15 @@ export interface FileRouteTypes {
     | '/analytics/queries/create'
     | '/analytics/sqlview/create'
     | '/analytics/views/create'
+    | '/database/performance/build'
+    | '/database/performance/shape'
     | '/forms/packages/$packageId'
     | '/forms/packages/new'
     | '/notebooks/$id/edit'
     | '/resource/$resourceType/create'
     | '/analytics/queries'
     | '/analytics/views'
+    | '/database/performance'
     | '/ig/$packageId'
     | '/resource/$resourceType'
     | '/analytics/queries/edit/$id'
@@ -565,6 +610,7 @@ export interface FileRouteTypes {
     | '/analytics/sqlview'
     | '/analytics/views'
     | '/async-operations/$operationId'
+    | '/database/performance'
     | '/forms/packages'
     | '/forms/responses'
     | '/forms/templates'
@@ -583,12 +629,15 @@ export interface FileRouteTypes {
     | '/analytics/queries/create'
     | '/analytics/sqlview/create'
     | '/analytics/views/create'
+    | '/database/performance/build'
+    | '/database/performance/shape'
     | '/forms/packages/$packageId'
     | '/forms/packages/new'
     | '/notebooks/$id_/edit'
     | '/resource/$resourceType/create'
     | '/analytics/queries/'
     | '/analytics/views/'
+    | '/database/performance/'
     | '/ig/$packageId/'
     | '/resource/$resourceType/'
     | '/analytics/queries/edit/$id'
@@ -757,6 +806,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DatabaseIndexRouteImport
       parentRoute: typeof DatabaseRoute
     }
+    '/database/performance': {
+      id: '/database/performance'
+      path: '/performance'
+      fullPath: '/database/performance'
+      preLoaderRoute: typeof DatabasePerformanceRouteImport
+      parentRoute: typeof DatabaseRoute
+    }
     '/forms/': {
       id: '/forms/'
       path: '/'
@@ -875,6 +931,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/analytics/views/create'
       preLoaderRoute: typeof AnalyticsViewsCreateRouteImport
       parentRoute: typeof AnalyticsViewsRoute
+    }
+    '/database/performance/': {
+      id: '/database/performance/'
+      path: '/'
+      fullPath: '/database/performance/'
+      preLoaderRoute: typeof DatabasePerformanceIndexRouteImport
+      parentRoute: typeof DatabasePerformanceRoute
+    }
+    '/database/performance/build': {
+      id: '/database/performance/build'
+      path: '/build'
+      fullPath: '/database/performance/build'
+      preLoaderRoute: typeof DatabasePerformanceBuildRouteImport
+      parentRoute: typeof DatabasePerformanceRoute
+    }
+    '/database/performance/shape': {
+      id: '/database/performance/shape'
+      path: '/shape'
+      fullPath: '/database/performance/shape'
+      preLoaderRoute: typeof DatabasePerformanceShapeRouteImport
+      parentRoute: typeof DatabasePerformanceRoute
     }
     '/forms/packages/$packageId': {
       id: '/forms/packages/$packageId'
@@ -1039,12 +1116,29 @@ const AsyncOperationsRouteWithChildren = AsyncOperationsRoute._addFileChildren(
   AsyncOperationsRouteChildren,
 )
 
+interface DatabasePerformanceRouteChildren {
+  DatabasePerformanceBuildRoute: typeof DatabasePerformanceBuildRoute
+  DatabasePerformanceShapeRoute: typeof DatabasePerformanceShapeRoute
+  DatabasePerformanceIndexRoute: typeof DatabasePerformanceIndexRoute
+}
+
+const DatabasePerformanceRouteChildren: DatabasePerformanceRouteChildren = {
+  DatabasePerformanceBuildRoute: DatabasePerformanceBuildRoute,
+  DatabasePerformanceShapeRoute: DatabasePerformanceShapeRoute,
+  DatabasePerformanceIndexRoute: DatabasePerformanceIndexRoute,
+}
+
+const DatabasePerformanceRouteWithChildren =
+  DatabasePerformanceRoute._addFileChildren(DatabasePerformanceRouteChildren)
+
 interface DatabaseRouteChildren {
+  DatabasePerformanceRoute: typeof DatabasePerformanceRouteWithChildren
   DatabaseIndexRoute: typeof DatabaseIndexRoute
   DatabaseSchemaSchemaTableRoute: typeof DatabaseSchemaSchemaTableRoute
 }
 
 const DatabaseRouteChildren: DatabaseRouteChildren = {
+  DatabasePerformanceRoute: DatabasePerformanceRouteWithChildren,
   DatabaseIndexRoute: DatabaseIndexRoute,
   DatabaseSchemaSchemaTableRoute: DatabaseSchemaSchemaTableRoute,
 }

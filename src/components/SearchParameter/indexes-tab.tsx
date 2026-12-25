@@ -6,6 +6,7 @@ import * as React from "react";
 import type { AidboxClientR5 } from "../../AidboxClient";
 import * as ApiUtils from "../../api/utils";
 import { EmptyState } from "../empty-state";
+import { startIndexBuild } from "./create-index";
 import { formatBytes, formatCount, formatRelativeTime } from "./format";
 import { formatStatement, rpcCall } from "./suggest-index";
 import type { SearchParamIndex } from "./types";
@@ -274,25 +275,10 @@ export const IndexesTab = ({
 			name: string;
 			statement: string;
 		}) => {
-			// `CREATE INDEX CONCURRENTLY` rejects transactions, so we send
-			// `Aidbox-Sql-Autocommit: true`. `Aidbox-Sql-Async: true` kicks the
-			// statement off into Aidbox's async-api scheduler so the HTTP call
-			// returns `202` immediately with an operation-id — the browser
-			// doesn't sit on an open connection while pg builds. The indexes
-			// query polls `pg_stat_progress_create_index` (via `:building` on
-			// each row) to know when to refresh.
-			const res = await client.rawRequest({
-				method: "POST",
-				url: "/$psql",
-				headers: {
-					"Content-Type": "application/json",
-					"Aidbox-Sql-Autocommit": "true",
-					"Aidbox-Sql-Async": "true",
-				},
-				body: JSON.stringify({ query: statement }),
-			});
-			if (!res.response.ok)
-				throw new Error(`HTTP ${res.response.status} from /$psql`);
+			// Returns before pg starts. The indexes query polls
+			// `pg_stat_progress_create_index` (via `:building` on each row) to
+			// know when to refresh.
+			await startIndexBuild(client, statement);
 		},
 		onSuccess: (_data, { base, name }) => {
 			HSComp.toast.success("Index creation started", defaultToastPlacement);

@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { type AidboxClientR5, useAidboxClient } from "../AidboxClient";
 
-async function rpc<T>(
+export async function rpc<T>(
 	client: AidboxClientR5,
 	method: string,
 	params: Record<string, unknown> = {},
