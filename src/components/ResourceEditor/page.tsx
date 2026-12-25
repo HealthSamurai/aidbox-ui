@@ -34,6 +34,7 @@ import { useWebMCPResourceEditor } from "../../webmcp/resource-editor";
 import type { ResourceEditorActions } from "../../webmcp/resource-editor-context";
 import { AccessPolicyBuilderContent } from "../AccessPolicy/builder-content";
 import { AccessPolicyProvider } from "../AccessPolicy/page";
+import { invalidateAccessPolicyReview } from "../access-policy-review/api";
 import { CodeSystemBuilderContent } from "../CodeSystem/builder-content";
 import { CodeSystemProvider } from "../CodeSystem/page";
 import { ConceptMapBuilderContent } from "../ConceptMap/builder-content";
@@ -406,6 +407,7 @@ export const ResourceEditorPage = ({
 	initialResource,
 }: ResourceEditorPageProps & { initialResource: Resource }) => {
 	const client = useAidboxClient();
+	const queryClient = useQueryClient();
 
 	const [resource, setResource] = React.useState<Resource>(initialResource);
 	const initialTextRef = React.useRef(
@@ -602,6 +604,9 @@ export const ResourceEditorPage = ({
 				};
 			try {
 				await deleteResource(client, resourceType, id);
+				if (resourceType === "AccessPolicy") {
+					invalidateAccessPolicyReview(queryClient);
+				}
 				setEditDirty(false);
 				window.dispatchEvent(new Event("aidbox-resource-deleted"));
 				if (onDeleted) {

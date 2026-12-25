@@ -17,6 +17,7 @@ import * as Utils from "../../utils";
 import { copyToClipboard } from "../../utils/clipboard";
 import { useWebMCPResourceInstances } from "../../webmcp/resource-instances";
 import type { ResourceInstancesActions } from "../../webmcp/resource-instances-context";
+import { invalidateAccessPolicyReview } from "../access-policy-review/api";
 import {
 	type BulkAction,
 	type ColumnDef,
@@ -430,6 +431,9 @@ const ResourcesTabContent = ({
 			queryClient.invalidateQueries({
 				queryKey: [Constants.PageID, "resource-list"],
 			});
+			if (resourcesPageContext.resourceType === "AccessPolicy") {
+				invalidateAccessPolicyReview(queryClient);
+			}
 			HSComp.toast.success("Resources deleted", defaultToastPlacement);
 		},
 	});

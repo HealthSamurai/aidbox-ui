@@ -8,6 +8,7 @@ import * as Lucide from "lucide-react";
 import type React from "react";
 import type { AidboxClientR5 } from "../../AidboxClient";
 import * as Utils from "../../api/utils";
+import { invalidateAccessPolicyReview } from "../access-policy-review/api";
 import { runsKey } from "../Materialization/api";
 import {
 	createResource,
@@ -76,6 +77,8 @@ export const SaveButton = ({
 				queryKey: [pageId, resourceType, id],
 			});
 			invalidateDataLineageSidebar(queryClient, resourceType);
+			if (resourceType === "AccessPolicy")
+				invalidateAccessPolicyReview(queryClient);
 			if (!resource.id)
 				return Utils.toastError(
 					"Failed to open saved resource",
@@ -141,6 +144,8 @@ export const DeleteButton = ({
 		onSuccess: (_resource, _variables, _onMutateResult, _context) => {
 			HSComp.toast.success("Saved", defaultToastPlacement);
 			invalidateDataLineageSidebar(queryClient, resourceType);
+			if (resourceType === "AccessPolicy")
+				invalidateAccessPolicyReview(queryClient);
 			window.dispatchEvent(new Event("aidbox-resource-deleted"));
 			if (onDeleted) {
 				onDeleted();

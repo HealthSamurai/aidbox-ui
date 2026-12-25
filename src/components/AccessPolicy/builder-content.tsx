@@ -8,6 +8,7 @@ import * as Lucide from "lucide-react";
 import React from "react";
 import { useAidboxClient } from "../../AidboxClient";
 import * as Utils from "../../api/utils";
+import { invalidateAccessPolicyReview } from "../access-policy-review/api";
 import { createResource, updateResource } from "../ResourceEditor/api";
 import { EditorTab } from "../ResourceEditor/editor-tab";
 import type { EditorMode } from "../ResourceEditor/types";
@@ -71,6 +72,7 @@ export const AccessPolicyBuilderContent = () => {
 		onSuccess: (saved) => {
 			HSComp.toast.success("Saved", defaultToastPlacement);
 			setIsDirty(false);
+			invalidateAccessPolicyReview(queryClient);
 			if (accessPolicyId) {
 				queryClient.invalidateQueries({
 					queryKey: [pageId, accessPolicy?.resourceType, accessPolicyId],

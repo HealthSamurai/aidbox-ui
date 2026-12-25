@@ -13,6 +13,7 @@ import React from "react";
 import { useAidboxClient } from "../../AidboxClient";
 import * as Utils from "../../api/utils";
 import type { ResourceEditorActions } from "../../webmcp/resource-editor-context";
+import { invalidateAccessPolicyReview } from "../access-policy-review/api";
 import { fetchResourceHistory } from "./api";
 import { pageId } from "./types";
 
@@ -169,6 +170,8 @@ export const VersionsTab = ({
 			queryClient.invalidateQueries({
 				queryKey: [pageId, resourceType, id, "history"],
 			});
+			if (resourceType === "AccessPolicy")
+				invalidateAccessPolicyReview(queryClient);
 			HSComp.toast.success(
 				selectedVersion
 					? `Version ${selectedVersion.versionId} restored successfully`

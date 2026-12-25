@@ -1,5 +1,8 @@
 import * as HSComp from "@health-samurai/react-components";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { AccessPoliciesTab } from "../access-policy-review/access-policies-tab";
+import { ReviewBadgeTag } from "../access-policy-review/labels";
+import { useAccessPolicyReview } from "../access-policy-review/use-review";
 import { RunningQueries } from "./running-queries";
 import { SchemaExplorer } from "./schema-explorer";
 import { SearchParamsStats } from "./search-params-stats";
@@ -8,6 +11,7 @@ export function DatabaseTabs() {
 	const navigate = useNavigate();
 	const search = useSearch({ strict: false });
 	const currentTab = (search as { tab?: string }).tab || "schema";
+	const { badge } = useAccessPolicyReview({ active: false });
 
 	const handleTabChange = (value: string) => {
 		navigate({ to: "/database", search: { tab: value } });
@@ -26,6 +30,10 @@ export function DatabaseTabs() {
 					<HSComp.TabsTrigger value="search-params">
 						Search params stats
 					</HSComp.TabsTrigger>
+					<HSComp.TabsTrigger value="access-policies" className="gap-1.5">
+						Access policies
+						<ReviewBadgeTag badge={badge} />
+					</HSComp.TabsTrigger>
 				</HSComp.TabsList>
 			</div>
 			<HSComp.TabsContent value="schema" className="overflow-hidden">
@@ -36,6 +44,9 @@ export function DatabaseTabs() {
 			</HSComp.TabsContent>
 			<HSComp.TabsContent value="search-params" className="overflow-hidden">
 				<SearchParamsStats />
+			</HSComp.TabsContent>
+			<HSComp.TabsContent value="access-policies" className="overflow-hidden">
+				<AccessPoliciesTab />
 			</HSComp.TabsContent>
 		</HSComp.Tabs>
 	);

@@ -5,6 +5,7 @@ import {
 	SidebarGroup,
 	SidebarGroupContent,
 	SidebarMenu,
+	SidebarMenuBadge,
 	SidebarMenuButton,
 	SidebarMenuItem,
 	useSidebar,
@@ -26,6 +27,11 @@ import {
 } from "lucide-react";
 import { useEffect } from "react";
 import { useAuditLogEnabled } from "../components/AuditEvents/api";
+import {
+	ReviewBadgeDot,
+	ReviewBadgeTag,
+} from "../components/access-policy-review/labels";
+import { useAccessPolicyReview } from "../components/access-policy-review/use-review";
 import { useBoxInfo } from "../components/settings/api";
 import { UI_BASE_PATH } from "../shared/const";
 import type { SidebarMode } from "../shared/types";
@@ -171,6 +177,7 @@ export function AidboxSidebar({
 	const sidebar = useSidebar();
 	const { data: auditLogEnabled } = useAuditLogEnabled();
 	const { data: boxInfo } = useBoxInfo();
+	const { badge: policyBadge } = useAccessPolicyReview({ active: false });
 
 	const visibleMenuItems = mainMenuItems.filter(
 		(item) => item.key !== "audit-events" || auditLogEnabled,
@@ -200,6 +207,14 @@ export function AidboxSidebar({
 									>
 										{item.link}
 									</SidebarMenuButton>
+									{item.url === "/database" && policyBadge && (
+										<SidebarMenuBadge className="top-1.5 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:right-0">
+											<span className="group-data-[collapsible=icon]:hidden">
+												<ReviewBadgeTag badge={policyBadge} />
+											</span>
+											<ReviewBadgeDot badge={policyBadge} />
+										</SidebarMenuBadge>
+									)}
 								</SidebarMenuItem>
 							))}
 						</SidebarMenu>
