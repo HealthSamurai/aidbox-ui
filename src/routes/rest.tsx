@@ -60,6 +60,7 @@ import {
 	closeTabsToRight,
 	DEFAULT_TAB,
 	type Header,
+	openRequest,
 	type ResponseData,
 	removeTab,
 	type Tab,
@@ -126,6 +127,8 @@ export const Route = createFileRoute("/rest")({
 	},
 	component: RouteComponent,
 	loader: () => ({ breadCrumb: TITLE }),
+	validateSearch: (search: Record<string, unknown>): { req?: string } =>
+		typeof search.req === "string" ? { req: search.req } : {},
 });
 
 // ── OperationOutcome → issue line numbers ─────────────────────────────
@@ -287,6 +290,21 @@ function detectBodyModeFromHeaders(
 	return null;
 }
 
+function useRawBodyMode(tab: Tab) {
+	const [mode, setMode] = useLocalStorage<"json" | "yaml">({
+		key: `rest-console-raw-body-mode-${tab.id}`,
+		getInitialValueInEffect: false,
+		defaultValue: "json",
+	});
+	const [prevHeaders, setPrevHeaders] = useState<Tab["headers"] | null>(null);
+	if (tab.headers !== prevHeaders) {
+		setPrevHeaders(tab.headers);
+		const nextMode = detectBodyModeFromHeaders(tab.headers ?? [], mode);
+		if (nextMode) setMode(nextMode);
+	}
+	return [mode, setMode] as const;
+}
+
 /** Upsert a header by name (case-insensitive). Inserts before the empty row if possible. */
 function upsertHeader(
 	headers: Header[],
@@ -415,6 +433,7 @@ function RequestView({
 		getInitialValueInEffect: false,
 		defaultValue: "json",
 	});
+	const [rawBodyMode, setRawBodyMode] = useRawBodyMode(selectedTab);
 
 	const [bodyEditorValue, setBodyEditorValue] = useState(
 		selectedTab.body || "",
@@ -556,11 +575,6 @@ function RequestView({
 			.join("\n") || ""
 	}\n\n${selectedTab.body || ""}`;
 	const [rawValue, setRawValue] = useState(rawInitialValue);
-	const [rawBodyMode, setRawBodyMode] = useLocalStorage<"json" | "yaml">({
-		key: `rest-console-raw-body-mode-${selectedTab.id}`,
-		getInitialValueInEffect: false,
-		defaultValue: "json",
-	});
 	const rawViewRef = useRef<EditorView | null>(null);
 
 	// Shift issue line numbers to account for headers in raw mode
@@ -1689,6 +1703,14 @@ function RouteComponent() {
 		},
 		[setTabsRaw],
 	);
+
+	const { req } = Route.useSearch();
+	const navigateFromRequest = Route.useNavigate();
+	useEffect(() => {
+		if (!req) return;
+		setTabs((current) => openRequest(current, req));
+		navigateFromRequest({ search: {}, replace: true });
+	}, [req, setTabs, navigateFromRequest]);
 
 	// Hydrate tabs with responses from IndexedDB
 	const tabs = useMemo(() => {
