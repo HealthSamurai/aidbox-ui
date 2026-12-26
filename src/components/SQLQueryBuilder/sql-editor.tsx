@@ -11,26 +11,11 @@ import * as React from "react";
 import { format as formatSQL } from "sql-formatter";
 import { useAidboxClient } from "../../AidboxClient";
 import { useVimMode } from "../../shared/vim-mode";
+import { decodeBase64, encodeBase64 } from "../../utils/base64";
 import { psqlRequest } from "../db-console/tables-view";
 import { useSQLQueryContext } from "./context";
 import { type DependsOnSchema, useDependsOnSchemas } from "./resolve-schemas";
 import { useResolvedParameterTree } from "./resolve-tree";
-
-function decodeBase64(b64: string): string {
-	try {
-		return atob(b64);
-	} catch {
-		return "";
-	}
-}
-
-function encodeBase64(text: string): string {
-	try {
-		return btoa(text);
-	} catch {
-		return "";
-	}
-}
 
 const TABLE_CONTEXT_REGEX = /\b(FROM|JOIN|INTO|UPDATE|TABLE)\s+[\w]*$/i;
 
