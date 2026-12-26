@@ -2,6 +2,7 @@ import type { Bundle } from "@aidbox-ui/fhir-types/hl7-fhir-r5-core";
 import type { ViewDefinition } from "@aidbox-ui/fhir-types/org-sql-on-fhir-ig";
 import { useQuery } from "@tanstack/react-query";
 import { type AidboxClientR5, useAidboxClient } from "../../../AidboxClient";
+import { decodeBase64 } from "../../../utils/base64";
 import type {
 	ParamSpec,
 	ResourceTypeNodeData,
@@ -216,14 +217,6 @@ function viewDefinitionNodeData(vd: RawViewDefinition): ViewDefinitionNodeData {
 			)
 			.map((w) => ({ path: w.path, description: w.description })),
 	};
-}
-
-function decodeBase64(b64: string): string {
-	try {
-		return atob(b64);
-	} catch {
-		return "";
-	}
 }
 
 function librarySql(lib: RawLibrary): string {
