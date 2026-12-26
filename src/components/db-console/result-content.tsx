@@ -480,25 +480,22 @@ export function ExportDropdown({
 }) {
 	const exportResult = useCallback(
 		(resultItems: QueryResultItem[], format: "markdown" | "json" | "csv") => {
-			const parts = resultItems.map((r) => {
-				const rows = r.result ?? [];
-				const columns = extractColumns(rows);
-				switch (format) {
-					case "markdown":
-						return resultsToMarkdown(columns, rows);
-					case "json":
-						return JSON.stringify(rows, null, 2);
-					case "csv":
-						return resultsToCSV(columns, rows);
-				}
-			});
+			const results = resultItems.map((r) => r.result ?? []);
+			if (format === "json") {
+				copyToClipboard(
+					JSON.stringify(results.length === 1 ? results[0] : results, null, 2),
+				);
+				return;
+			}
 
+			const serialize = format === "csv" ? resultsToCSV : resultsToMarkdown;
+			const combined = results
+				.map((rows) => serialize(extractColumns(rows), rows))
+				.join("\n\n");
 			if (format === "csv") {
-				const combined = parts.join("\n\n");
 				downloadFile(combined, "export.csv", "text/csv;charset=utf-8;");
 			} else {
-				const separator = format === "markdown" ? "\n\n" : "\n";
-				copyToClipboard(parts.join(separator));
+				copyToClipboard(combined);
 			}
 		},
 		[],
