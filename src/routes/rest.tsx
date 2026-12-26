@@ -2111,34 +2111,7 @@ function RouteComponent() {
 				const { method, path, headers, body } = parseHttpCommand(
 					resource.command,
 				);
-				const queryParams = path.split("?")[1];
-				const params =
-					queryParams?.split("&").map((param, index) => {
-						const [name, value] = param.split("=");
-						try {
-							return {
-								id: `${index}`,
-								name: decodeURIComponent(name ?? ""),
-								value: decodeURIComponent(value ?? ""),
-								enabled: true,
-							};
-						} catch {
-							return {
-								id: `${index}`,
-								name: name ?? "",
-								value: value ?? "",
-								enabled: true,
-							};
-						}
-					}) || [];
-				if (!params.some((p) => p.name === "" && p.value === "")) {
-					params.push({
-						id: generateId(),
-						name: "",
-						value: "",
-						enabled: true,
-					});
-				}
+				const params = parsePathParams(path, true);
 				addTabFromHistory(tabs, setTabs, {
 					method,
 					path,
