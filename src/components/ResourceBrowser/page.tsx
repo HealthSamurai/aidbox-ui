@@ -434,6 +434,22 @@ const ResourcesTabContent = ({
 		},
 	});
 
+	const total = error ? 0 : (data?.total ?? 0);
+	if (actionsRef.current) {
+		const pagination = { page: currentPage, pageSize, total };
+		actionsRef.current.instancesGetPage = () => pagination;
+		actionsRef.current.instancesGetResults = () => {
+			if (!data || error) return null;
+			return {
+				...pagination,
+				resourceType,
+				searchQuery: decodedSearchQuery,
+				columns: data.resourceKeys,
+				resources: data.resources,
+			};
+		};
+	}
+
 	if (error)
 		return (
 			<div className="flex items-center justify-center h-full text-red-500">
@@ -443,8 +459,6 @@ const ResourcesTabContent = ({
 				</div>
 			</div>
 		);
-
-	const total = data?.total ?? 0;
 
 	const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
@@ -1343,46 +1357,13 @@ export const ResourcesPage = ({
 		instancesSearch: (query) => {
 			navigate({ to: ".", search: { searchQuery: btoa(query) } });
 		},
-		instancesGetResults: () => {
-			type CachedData =
-				| {
-						resources: Resource[];
-						resourceKeys: string[];
-						total: number;
-				  }
-				| undefined;
-			const data = queryClient.getQueryData<CachedData>([
-				Constants.PageID,
-				"resource-list",
-				resourceType,
-				decodedSearchQuery,
-			]);
-			if (!data) return null;
-			return {
-				total: data.total,
-				page: parseSearchParam(decodedSearchQuery, "_page", 1),
-				pageSize: parseSearchParam(decodedSearchQuery, "_count", 30),
-				resourceType,
-				searchQuery: decodedSearchQuery,
-				columns: data.resourceKeys,
-				resources: data.resources,
-			};
-		},
-		instancesGetPage: () => {
-			type CachedData = { total: number } | undefined;
-			const data = queryClient.getQueryData<CachedData>([
-				Constants.PageID,
-				"resource-list",
-				resourceType,
-				decodedSearchQuery,
-			]);
-			return {
-				page: parseSearchParam(decodedSearchQuery, "_page", 1),
-				pageSize: parseSearchParam(decodedSearchQuery, "_count", 30),
-				total: data?.total ?? 0,
-			};
-		},
 		// Stubs — overridden by ResourcesTabContent when mounted
+		instancesGetResults: () => null,
+		instancesGetPage: () => ({
+			page: parseSearchParam(decodedSearchQuery, "_page", 1),
+			pageSize: parseSearchParam(decodedSearchQuery, "_count", 30),
+			total: 0,
+		}),
 		instancesGetSelected: () => [],
 		instancesSelect: () => {},
 		instancesDeleteSelected: async () => [],
