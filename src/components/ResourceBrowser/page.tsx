@@ -360,7 +360,9 @@ const ResourcesTabContent = ({
 		queryFn: async () => {
 			const result = await client.searchType({
 				type: resourcesPageContext.resourceType,
-				query: Utils.formatSearchQuery(effectiveSearchQuery),
+				query: [...new URLSearchParams(effectiveSearchQuery)].filter(
+					([, value]) => value,
+				),
 			});
 			if (result.isErr())
 				throw new Error("error obtaining resource list", {
