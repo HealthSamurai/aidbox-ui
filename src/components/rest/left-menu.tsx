@@ -23,7 +23,7 @@ import type { QueryObserverResult } from "@tanstack/react-query";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import React from "react";
 import { useUIHistory } from "../../api/auth";
-import { generateId } from "../../utils";
+import { generateId, parsePathParams } from "../../utils";
 import { addTabFromHistory, removeTab, type Tab } from "./active-tabs";
 import { type CollectionEntry, CollectionsView } from "./collections";
 
@@ -374,39 +374,7 @@ export function LeftMenu({
 	const handleHistoryItemClick = (item: UiHistoryEntry) => {
 		const { method, path, headers, body } = parseHttpCommand(item.command);
 
-		// Extract params from path
-		const queryParams = path.split("?")[1];
-		const params =
-			queryParams?.split("&").map((param, index) => {
-				const [name, value] = param.split("=");
-				try {
-					return {
-						id: `${index}`,
-						name: decodeURIComponent(name ?? ""),
-						value: decodeURIComponent(value ?? ""),
-						enabled: true,
-					};
-				} catch {
-					// Fallback if decoding fails
-					return {
-						id: `${index}`,
-						name: name ?? "",
-						value: value ?? "",
-						enabled: true,
-					};
-				}
-			}) || [];
-
-		// Add empty param if needed
-		if (!params.some((p) => p.name === "" && p.value === "")) {
-			params.push({
-				id: generateId(),
-				name: "",
-				value: "",
-				enabled: true,
-			});
-		}
-
+		const params = parsePathParams(path, true);
 		const historyId = item.id;
 		if (!historyId)
 			throw new Error("ID is missing for history item", { cause: item });
