@@ -257,19 +257,25 @@ function NavbarButtons() {
 
 	return (
 		<div className="flex items-center gap-2">
-			<Button
-				variant="ghost"
-				size="small"
-				onClick={() => setBugReportOpen(true)}
-			>
-				<Bug />
-				Report problem
-			</Button>
+			<Tooltip>
+				<TooltipTrigger asChild>
+					<Button
+						variant="ghost"
+						danger
+						className="size-8 rounded-full p-0"
+						aria-label="Report problem"
+						onClick={() => setBugReportOpen(true)}
+					>
+						<Bug />
+					</Button>
+				</TooltipTrigger>
+				<TooltipContent side="bottom"> Report problem </TooltipContent>
+			</Tooltip>
 			<BugReportDialog open={bugReportOpen} onOpenChange={setBugReportOpen} />
 
 			<Tooltip>
 				<TooltipTrigger asChild>
-					<Button variant="ghost" className="rounded-full p-2" asChild>
+					<Button variant="ghost" className="size-8 rounded-full p-0" asChild>
 						<a
 							href="https://health-samurai.io/docs/aidbox"
 							target="_blank"
@@ -284,7 +290,7 @@ function NavbarButtons() {
 
 			<Tooltip>
 				<TooltipTrigger asChild>
-					<Button variant="ghost" className="rounded-full p-2" asChild>
+					<Button variant="ghost" className="size-8 rounded-full p-0" asChild>
 						<a
 							href="https://connect.health-samurai.io"
 							target="_blank"

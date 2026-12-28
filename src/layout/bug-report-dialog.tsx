@@ -6,11 +6,13 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+	IconButton,
 	Textarea,
 	toast,
 } from "@health-samurai/react-components";
 import { useMutation } from "@tanstack/react-query";
 import { useMatches } from "@tanstack/react-router";
+import { X } from "lucide-react";
 import { useState } from "react";
 import { useAidboxClient } from "../AidboxClient";
 import { defaultToastPlacement } from "../components/config";
@@ -57,38 +59,45 @@ export function BugReportDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
-				<DialogHeader>
+			<DialogContent showCloseButton={false} className="gap-0 p-0">
+				<DialogHeader className="flex-row items-center justify-between border-b px-6 py-4">
 					<DialogTitle>Report a problem in Aidbox UI</DialogTitle>
+					<IconButton
+						aria-label="Close"
+						icon={<X />}
+						onClick={() => onOpenChange(false)}
+					/>
 				</DialogHeader>
-				<Textarea
-					autoFocus
-					aria-label="Problem description"
-					placeholder="What did you do, and what went wrong?"
-					className="min-h-32"
-					maxLength={2000}
-					value={text}
-					onChange={(e) => setText(e.target.value)}
-				/>
-				<DialogDescription className="text-xs">
-					Don't include sensitive data. Sent with license ID, instance name,
-					version, and page. Need a reply? Ask in the{" "}
-					<a
-						href="https://connect.health-samurai.io"
-						target="_blank"
-						rel="noopener"
-						className="underline"
-					>
-						community
-					</a>
-					.
-				</DialogDescription>
-				{mutation.isError && (
-					<p className="text-text-error-primary text-sm">
-						Couldn't send the report. Please write to us in the community.
-					</p>
-				)}
-				<DialogFooter>
+				<div className="flex flex-col gap-2 px-6 py-4">
+					<Textarea
+						autoFocus
+						aria-label="Problem description"
+						placeholder="What did you do, and what went wrong?"
+						className="min-h-32"
+						maxLength={2000}
+						value={text}
+						onChange={(e) => setText(e.target.value)}
+					/>
+					<DialogDescription className="text-xs">
+						Don't include sensitive data. Sent with license ID, instance name,
+						version, and page. Need a reply? Ask in the{" "}
+						<a
+							href="https://connect.health-samurai.io"
+							target="_blank"
+							rel="noopener"
+							className="underline"
+						>
+							community
+						</a>
+						.
+					</DialogDescription>
+					{mutation.isError && (
+						<p className="text-text-error-primary text-sm">
+							Couldn't send the report. Please write to us in the community.
+						</p>
+					)}
+				</div>
+				<DialogFooter className="border-t px-6 py-4">
 					<Button variant="secondary" onClick={() => onOpenChange(false)}>
 						Cancel
 					</Button>
