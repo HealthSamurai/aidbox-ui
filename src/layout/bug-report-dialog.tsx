@@ -16,6 +16,9 @@ import { X } from "lucide-react";
 import { useState } from "react";
 import { useAidboxClient } from "../AidboxClient";
 import { defaultToastPlacement } from "../components/config";
+import { generateId } from "../utils";
+
+const SURVEY_ID = "01a2bd65-6c9d-0000-2ab8-9a76cbdeb114";
 
 export function BugReportDialog({
 	open,
@@ -37,9 +40,12 @@ export function BugReportDialog({
 				body: JSON.stringify([
 					{
 						event: {
-							"event-name": "box_ui:bug-report",
+							"event-name": "survey sent",
 							timestamp: new Date().toISOString(),
-							text: text.trim(),
+							$survey_id: SURVEY_ID,
+							$survey_response: text.trim(),
+							$survey_submission_id: generateId(),
+							$survey_completed: true,
 							route,
 						},
 					},
