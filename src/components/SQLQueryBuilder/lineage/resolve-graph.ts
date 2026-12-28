@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Edge, Node } from "@xyflow/react";
 import { type AidboxClientR5, useAidboxClient } from "../../../AidboxClient";
+import { decodeBase64 } from "../../../utils/base64";
 import {
 	type CanonicalKind,
 	type CanonicalResource,
@@ -163,14 +164,6 @@ function normalizeConstants(vd: RawViewDefinition): ViewConstant[] {
 		}
 	}
 	return out;
-}
-
-function decodeBase64(b64: string): string {
-	try {
-		return atob(b64);
-	} catch {
-		return "";
-	}
 }
 
 function librarySql(lib: { content?: Array<{ data?: string }> }): string {
