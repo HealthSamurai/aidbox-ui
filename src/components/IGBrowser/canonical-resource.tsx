@@ -4,13 +4,19 @@ import type {
 } from "@health-samurai/react-components";
 import * as HSComp from "@health-samurai/react-components";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import {
+	Link,
+	useNavigate,
+	useParams,
+	useSearch,
+} from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { useAidboxClient } from "../../AidboxClient";
 import { useDebounce } from "../../hooks/useDebounce";
 import { useWebMCPCanonicalResource } from "../../webmcp/canonical-resource";
 import type { CanonicalResourceActions } from "../../webmcp/canonical-resource-context";
+import { EmptyState } from "../empty-state";
 import { defaultTabFor } from "../ResourceEditor/types";
 
 // ---------------------------------------------------------------------------
@@ -290,21 +296,40 @@ async function fetchValueSetExpansion(
 // Hooks
 // ---------------------------------------------------------------------------
 
-function useResourceJson(resourceType: string, resourceId: string) {
+function useResourceJson(
+	packageId: string,
+	resourceType: string,
+	resourceId: string,
+) {
 	const client = useAidboxClient();
 	return useQuery<Record<string, unknown>>({
-		queryKey: ["canonical-resource", resourceType, resourceId],
+		queryKey: ["canonical-resource", packageId, resourceType, resourceId],
 		staleTime: 5 * 60 * 1000,
 		retry: false,
 		queryFn: async () => {
-			const result = await client.read<Record<string, unknown>>({
-				type: resourceType,
-				id: resourceId,
+			const method = "aidbox.introspector/get-package-entity";
+			const response = await client.rawRequest({
+				method: "POST",
+				url: `/rpc?_m=${method}`,
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					method,
+					params: {
+						"package-coordinate": packageId,
+						resource: {
+							"resource-type": resourceType,
+							"resource-name": resourceId,
+						},
+					},
+				}),
 			});
-			if (result.isErr()) {
-				throw new Error(`Failed to load ${resourceType}/${resourceId}`);
+			const json = await response.response.json();
+			if (!json.result?.entity) {
+				throw new Error(
+					json.error?.message ?? `Failed to load ${resourceType}/${resourceId}`,
+				);
 			}
-			return result.value.resource;
+			return json.result.entity;
 		},
 	});
 }
@@ -444,13 +469,44 @@ function ExpansionTab({
 		};
 	});
 
+	const { data: engine, isLoading: engineLoading } = useQuery({
+		queryKey: ["terminology-engine"],
+		staleTime: 5 * 60 * 1000,
+		queryFn: async () => {
+			const result = await client.request<{ value: string }>({
+				method: "GET",
+				url: "/api/v1/settings/introspect/fhir.terminology.engine",
+			});
+			return result.isOk() ? result.value.resource.value : null;
+		},
+	});
+
 	const { data, isLoading, error } = useExpandValueSet(
 		resourceId,
-		true,
+		!engineLoading && engine !== "legacy",
 		filter,
 	);
 
 	const total = data?.total ?? 0;
+
+	if (engine === "legacy") {
+		return (
+			<EmptyState
+				grayscale
+				title="Expansion is not available"
+				description={
+					<>
+						The legacy terminology engine does not expand ValueSets from
+						packages. Set Terminology Engine to hybrid or local in{" "}
+						<Link to="/settings" className="text-text-link hover:underline">
+							Settings
+						</Link>{" "}
+						and restart Aidbox.
+					</>
+				}
+			/>
+		);
+	}
 
 	return (
 		<div className="flex flex-col h-full min-h-0">
@@ -474,7 +530,7 @@ function ExpansionTab({
 				/>
 			</div>
 			<div className="overflow-auto min-h-0 grow">
-				{!resourceId || isLoading ? (
+				{!resourceId || engineLoading || isLoading ? (
 					<div className="p-4 flex flex-col gap-2">
 						{Array.from({ length: 10 }, (_, i) => (
 							// biome-ignore lint/suspicious/noArrayIndexKey: static skeleton
@@ -591,7 +647,7 @@ export function CanonicalResource() {
 		data: jsonData,
 		isLoading: jsonLoading,
 		error: jsonError,
-	} = useResourceJson(resourceType, resourceId);
+	} = useResourceJson(packageId, resourceType, resourceId);
 
 	const setTab = (v: string) => {
 		navigate({
