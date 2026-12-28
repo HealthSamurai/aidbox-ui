@@ -4,7 +4,7 @@ const PACKAGE_SECTIONS: Record<string, string> = {
 	sd: "StructureDefinition",
 	ex: "StructureDefinition",
 	op: "OperationDefinition",
-	fs: "FHIRSchema",
+	fs: "StructureDefinition",
 	sp: "SearchParameter",
 	vs: "ValueSet",
 	cs: "CodeSystem",
