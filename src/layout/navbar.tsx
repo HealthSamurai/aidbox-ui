@@ -20,18 +20,20 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useMatches } from "@tanstack/react-router";
 import {
 	BookOpenText,
+	Bug,
 	LogOut,
 	MessageCircleQuestionMark,
 	Moon,
 	Terminal,
 	UserRound,
 } from "lucide-react";
-import React, { lazy, Suspense, useEffect } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { useAidboxClient } from "../AidboxClient";
 import { useInstanceName, useLogout, useUserInfo } from "../api/auth";
 import { useCanonicalDisplay } from "../api/canonical-resources";
 import AidboxLogo from "../assets/aidbox-logo.svg";
 import { useLocalStorage } from "../hooks/useLocalStorage";
+import { BugReportDialog } from "./bug-report-dialog";
 
 const ClaudeChatToggle = import.meta.env.DEV
 	? lazy(() => import("../components/claude-chat/claude-chat-toggle"))
@@ -247,6 +249,7 @@ function NavbarButtons() {
 		key: VIM_MODE_KEY,
 		defaultValue: false,
 	});
+	const [bugReportOpen, setBugReportOpen] = useState(false);
 
 	useEffect(() => {
 		document.documentElement.classList.toggle("dark", theme === "dark");
@@ -254,6 +257,16 @@ function NavbarButtons() {
 
 	return (
 		<div className="flex items-center gap-2">
+			<Button
+				variant="ghost"
+				size="small"
+				onClick={() => setBugReportOpen(true)}
+			>
+				<Bug />
+				Report problem
+			</Button>
+			<BugReportDialog open={bugReportOpen} onOpenChange={setBugReportOpen} />
+
 			<Tooltip>
 				<TooltipTrigger asChild>
 					<Button variant="ghost" className="rounded-full p-2" asChild>

@@ -1,0 +1,106 @@
+import {
+	Button,
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+	Textarea,
+	toast,
+} from "@health-samurai/react-components";
+import { useMutation } from "@tanstack/react-query";
+import { useMatches } from "@tanstack/react-router";
+import { useState } from "react";
+import { useAidboxClient } from "../AidboxClient";
+import { defaultToastPlacement } from "../components/config";
+
+export function BugReportDialog({
+	open,
+	onOpenChange,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+}) {
+	const client = useAidboxClient();
+	const route = useMatches({ select: (matches) => matches.at(-1)?.fullPath });
+	const [text, setText] = useState("");
+
+	const mutation = useMutation({
+		mutationFn: async () => {
+			const { response } = await client.rawRequest({
+				method: "POST",
+				url: "/api/usage-stats/track-events",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify([
+					{
+						event: {
+							"event-name": "box_ui:bug-report",
+							timestamp: new Date().toISOString(),
+							text: text.trim(),
+							route,
+						},
+					},
+				]),
+			});
+			if (!response.ok) throw new Error("Failed to send the bug report");
+		},
+		onSuccess: () => {
+			setText("");
+			onOpenChange(false);
+			toast.success(
+				"Thank you, we received your report",
+				defaultToastPlacement,
+			);
+		},
+	});
+
+	return (
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle>Report a problem in Aidbox UI</DialogTitle>
+				</DialogHeader>
+				<Textarea
+					autoFocus
+					aria-label="Problem description"
+					placeholder="What did you do, and what went wrong?"
+					className="min-h-32"
+					maxLength={2000}
+					value={text}
+					onChange={(e) => setText(e.target.value)}
+				/>
+				<DialogDescription className="text-xs">
+					Don't include sensitive data. Sent with license ID, instance name,
+					version, and page. Need a reply? Ask in the{" "}
+					<a
+						href="https://connect.health-samurai.io"
+						target="_blank"
+						rel="noopener"
+						className="underline"
+					>
+						community
+					</a>
+					.
+				</DialogDescription>
+				{mutation.isError && (
+					<p className="text-text-error-primary text-sm">
+						Couldn't send the report. Please write to us in the community.
+					</p>
+				)}
+				<DialogFooter>
+					<Button variant="secondary" onClick={() => onOpenChange(false)}>
+						Cancel
+					</Button>
+					<Button
+						variant="primary"
+						disabled={!text.trim() || mutation.isPending}
+						onClick={() => mutation.mutate()}
+					>
+						Send
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}
