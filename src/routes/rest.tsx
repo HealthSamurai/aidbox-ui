@@ -2111,7 +2111,7 @@ function RouteComponent() {
 				const { method, path, headers, body } = parseHttpCommand(
 					resource.command,
 				);
-				const params = parsePathParams(path, true);
+				const params = parsePathParams(path);
 				addTabFromHistory(tabs, setTabs, {
 					method,
 					path,

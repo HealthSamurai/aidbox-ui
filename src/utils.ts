@@ -45,29 +45,17 @@ export async function hashText(text: string): Promise<string> {
 	);
 }
 
-export function parsePathParams(path: string, decode = false): Header[] {
+export function parsePathParams(path: string): Header[] {
 	const start = path.indexOf("?");
 	const query = start < 0 ? [] : path.slice(start + 1).split("&");
 	const params = query.map((param, index) => {
 		const [name = "", ...value] = param.split("=");
-		const entry = {
+		return {
 			id: String(index),
 			name,
 			value: value.join("="),
 			enabled: true,
 		};
-		if (decode) {
-			try {
-				return {
-					...entry,
-					name: decodeURIComponent(name),
-					value: decodeURIComponent(entry.value),
-				};
-			} catch {
-				// Keep malformed history entries editable.
-			}
-		}
-		return entry;
 	});
 	if (!params.some((h) => h.name === "" && h.value === "")) {
 		params.push({

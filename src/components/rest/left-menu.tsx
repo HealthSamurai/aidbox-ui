@@ -374,7 +374,7 @@ export function LeftMenu({
 	const handleHistoryItemClick = (item: UiHistoryEntry) => {
 		const { method, path, headers, body } = parseHttpCommand(item.command);
 
-		const params = parsePathParams(path, true);
+		const params = parsePathParams(path);
 		const historyId = item.id;
 		if (!historyId)
 			throw new Error("ID is missing for history item", { cause: item });
