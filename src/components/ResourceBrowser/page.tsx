@@ -14,6 +14,7 @@ import {
 import * as ApiUtils from "../../api/utils";
 import * as Humanize from "../../humanize";
 import * as Utils from "../../utils";
+import { decodeBase64, encodeBase64 } from "../../utils/base64";
 import { copyToClipboard } from "../../utils/clipboard";
 import { useWebMCPResourceInstances } from "../../webmcp/resource-instances";
 import type { ResourceInstancesActions } from "../../webmcp/resource-instances-context";
@@ -72,7 +73,7 @@ export const ResourcesTabSarchInput = () => {
 	});
 
 	const decodedSearchQuery = search.searchQuery
-		? atob(search.searchQuery)
+		? decodeBase64(search.searchQuery)
 		: Constants.DEFAULT_SEARCH_QUERY;
 
 	const [queryValue, setQueryValue] = React.useState(decodedSearchQuery);
@@ -294,7 +295,7 @@ const ResourcesTabContent = ({
 	});
 
 	const decodedSearchQuery = search.searchQuery
-		? atob(search.searchQuery)
+		? decodeBase64(search.searchQuery)
 		: Constants.DEFAULT_SEARCH_QUERY;
 
 	const currentPage = parseSearchParam(decodedSearchQuery, "_page", 1);
@@ -360,7 +361,9 @@ const ResourcesTabContent = ({
 		queryFn: async () => {
 			const result = await client.searchType({
 				type: resourcesPageContext.resourceType,
-				query: Utils.formatSearchQuery(effectiveSearchQuery),
+				query: [...new URLSearchParams(effectiveSearchQuery)].filter(
+					([, value]) => value,
+				),
 			});
 			if (result.isErr())
 				throw new Error("error obtaining resource list", {
@@ -451,7 +454,7 @@ const ResourcesTabContent = ({
 		navigate({
 			to: ".",
 			search: {
-				searchQuery: btoa(e.currentTarget.searchQuery.value),
+				searchQuery: encodeBase64(e.currentTarget.searchQuery.value),
 			},
 		});
 	};
@@ -1320,7 +1323,7 @@ export const ResourcesPage = ({
 
 	const encodedSearchQuery = (search as { searchQuery?: string }).searchQuery;
 	const decodedSearchQuery = encodedSearchQuery
-		? atob(encodedSearchQuery)
+		? decodeBase64(encodedSearchQuery)
 		: Constants.DEFAULT_SEARCH_QUERY;
 
 	const actionsRef = React.useRef<ResourceInstancesActions>(null);
@@ -1341,7 +1344,7 @@ export const ResourcesPage = ({
 		},
 		instancesGetSearch: () => decodedSearchQuery,
 		instancesSearch: (query) => {
-			navigate({ to: ".", search: { searchQuery: btoa(query) } });
+			navigate({ to: ".", search: { searchQuery: encodeBase64(query) } });
 		},
 		instancesGetResults: () => {
 			type CachedData =
