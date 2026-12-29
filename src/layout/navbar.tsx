@@ -20,18 +20,20 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useMatches } from "@tanstack/react-router";
 import {
 	BookOpenText,
+	Bug,
 	LogOut,
 	MessageCircleQuestionMark,
 	Moon,
 	Terminal,
 	UserRound,
 } from "lucide-react";
-import React, { lazy, Suspense, useEffect } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { useAidboxClient } from "../AidboxClient";
 import { useInstanceName, useLogout, useUserInfo } from "../api/auth";
 import { useCanonicalDisplay } from "../api/canonical-resources";
 import AidboxLogo from "../assets/aidbox-logo.svg";
 import { useLocalStorage } from "../hooks/useLocalStorage";
+import { BugReportDialog } from "./bug-report-dialog";
 
 const ClaudeChatToggle = import.meta.env.DEV
 	? lazy(() => import("../components/claude-chat/claude-chat-toggle"))
@@ -247,6 +249,7 @@ function NavbarButtons() {
 		key: VIM_MODE_KEY,
 		defaultValue: false,
 	});
+	const [bugReportOpen, setBugReportOpen] = useState(false);
 
 	useEffect(() => {
 		document.documentElement.classList.toggle("dark", theme === "dark");
@@ -256,7 +259,23 @@ function NavbarButtons() {
 		<div className="flex items-center gap-2">
 			<Tooltip>
 				<TooltipTrigger asChild>
-					<Button variant="ghost" className="rounded-full p-2" asChild>
+					<Button
+						variant="ghost"
+						danger
+						className="size-8 rounded-full p-0"
+						aria-label="Report problem"
+						onClick={() => setBugReportOpen(true)}
+					>
+						<Bug />
+					</Button>
+				</TooltipTrigger>
+				<TooltipContent side="bottom"> Report problem </TooltipContent>
+			</Tooltip>
+			<BugReportDialog open={bugReportOpen} onOpenChange={setBugReportOpen} />
+
+			<Tooltip>
+				<TooltipTrigger asChild>
+					<Button variant="ghost" className="size-8 rounded-full p-0" asChild>
 						<a
 							href="https://health-samurai.io/docs/aidbox"
 							target="_blank"
@@ -271,7 +290,7 @@ function NavbarButtons() {
 
 			<Tooltip>
 				<TooltipTrigger asChild>
-					<Button variant="ghost" className="rounded-full p-2" asChild>
+					<Button variant="ghost" className="size-8 rounded-full p-0" asChild>
 						<a
 							href="https://connect.health-samurai.io"
 							target="_blank"

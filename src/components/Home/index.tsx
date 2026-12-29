@@ -374,7 +374,7 @@ const aidboxModulesData: CardData[] = [
 			{
 				text: "Try",
 				icon: <ArrowUpRight className="size-3.5" />,
-				href: `${UI_BASE_PATH}/sdc`,
+				href: `${UI_BASE_PATH}/forms`,
 			},
 			{
 				text: "Docs",

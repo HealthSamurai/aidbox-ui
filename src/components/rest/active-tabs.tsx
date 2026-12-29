@@ -10,7 +10,7 @@ import {
 	TabsListDropdown,
 	TabsTrigger,
 } from "@health-samurai/react-components";
-import { generateId } from "../../utils";
+import { generateId, parseHttpRequest, parsePathParams } from "../../utils";
 
 // Styles
 export const methodColors = {
@@ -139,6 +139,41 @@ export function addTabFromHistory(
 		],
 	};
 	setTabs([...tabs.map((t) => ({ ...t, selected: false })), newTab]);
+}
+
+function defaultHeadersFor(body: string): Header[] | undefined {
+	if (!body || /^[[{]/.test(body)) return DEFAULT_TAB.headers;
+	return DEFAULT_TAB.headers?.map((header) =>
+		header.name ? { ...header, value: "text/yaml" } : header,
+	);
+}
+
+export function openRequest(tabs: Tab[], request: string): Tab[] {
+	const parsed = parseHttpRequest(request.trim());
+	const method = parsed.method.toUpperCase();
+	if (!(method in methodColors) || !parsed.path) return tabs;
+	const path = parsed.path.startsWith("/") ? parsed.path : `/${parsed.path}`;
+	const existing = tabs.find(
+		(tab) =>
+			tab.method === method &&
+			tab.path === path &&
+			(tab.body ?? "") === parsed.body,
+	);
+	if (existing) {
+		return tabs.map((tab) => ({ ...tab, selected: tab.id === existing.id }));
+	}
+	const newTab: Tab = {
+		...DEFAULT_TAB,
+		id: generateId(),
+		method: method as Tab["method"],
+		path,
+		params: parsePathParams(path),
+		headers: parsed.headers.some((header) => header.name)
+			? parsed.headers
+			: defaultHeadersFor(parsed.body),
+		body: parsed.body,
+	};
+	return [...tabs.map((tab) => ({ ...tab, selected: false })), newTab];
 }
 
 export function forceSelectedTab(tabs: Tab[], tabIndex: number): Tab[] {

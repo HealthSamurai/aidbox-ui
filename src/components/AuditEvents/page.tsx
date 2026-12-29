@@ -4,7 +4,6 @@ import { Link } from "@tanstack/react-router";
 import * as Lucide from "lucide-react";
 import { useCallback, useState } from "react";
 import { useAidboxClient } from "../../AidboxClient";
-import { formatSearchQuery } from "../../utils";
 import { useAuditLogEnabled } from "./api";
 import { AuditEventsFilters } from "./audit-events-filters";
 import { AuditEventsTable } from "./audit-events-table";
@@ -66,7 +65,7 @@ function AuditEventsPageContent({
 		queryFn: async () => {
 			const result = await client.searchType({
 				type: "AuditEvent",
-				query: formatSearchQuery(params),
+				query: [...new URLSearchParams(params)],
 			});
 			if (result.isErr()) {
 				throw new Error("Failed to fetch audit events", {
