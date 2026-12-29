@@ -46,17 +46,17 @@ export async function hashText(text: string): Promise<string> {
 }
 
 export function parsePathParams(path: string): Header[] {
-	const queryParams = path.split("?")[1];
-	const params =
-		queryParams?.split("&").map((param, index) => {
-			const [name, value] = param.split("=");
-			return {
-				id: `${index}`,
-				name: name ?? "",
-				value: value ?? "",
-				enabled: true,
-			};
-		}) || [];
+	const start = path.indexOf("?");
+	const query = start < 0 ? [] : path.slice(start + 1).split("&");
+	const params = query.map((param, index) => {
+		const [name = "", ...value] = param.split("=");
+		return {
+			id: String(index),
+			name,
+			value: value.join("="),
+			enabled: true,
+		};
+	});
 	if (!params.some((h) => h.name === "" && h.value === "")) {
 		params.push({
 			id: generateId(),
